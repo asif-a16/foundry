@@ -1,6 +1,6 @@
 # Agent workflow
 
-Why the workflow in AGENTS.md is shaped as it is. AGENTS.md holds the rules; this holds the reasons.
+Why the workflow in `AGENTS.md` is shaped as it is.
 
 **What:** AI agents (Claude Code and Codex) build a project ticket by ticket, often several at once in separate git worktrees.
 
