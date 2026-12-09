@@ -14,3 +14,4 @@ Status: todo · doing · blocked · review · done.
 | P2-02 | Generate a repo from a spec | P2-01 |  | todo |  |  |  |
 | P2-03 | Rust stack template | P2-02 |  | todo |  |  |  |
 | P2-04 | End-to-end generation test | P2-03 |  | todo |  |  |  |
+| P1-03 | Antigravity as a third harness |  |  | todo |  |  |  |
