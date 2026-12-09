@@ -19,6 +19,9 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Close merged tickets
         env:
           GH_TOKEN: ${{ github.token }}
