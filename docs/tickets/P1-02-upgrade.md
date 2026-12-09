@@ -26,10 +26,6 @@ ADR from P1-01.
 ## Out of scope
 Automatic or scheduled upgrades.
 
-## Teaching
-`docs/learn/core-and-project.md`: how an upgrade flows.
-
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed
 - [ ] ADR written for non-obvious choices
-- [ ] Teaching note written

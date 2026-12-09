@@ -27,10 +27,6 @@ Old log lines move out of `LOG.md` into archive files on the brain branch, and h
 ## Out of scope
 Rewriting brain git history.
 
-## Teaching
-`docs/learn/agent-workflow.md`: what is archived, when, and where to find it.
-
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed
 - [ ] ADR written for non-obvious choices
-- [ ] Teaching note written

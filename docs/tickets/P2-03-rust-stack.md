@@ -25,10 +25,6 @@ tropos `xtask` gate, `deny.toml`, `clippy.toml` and CI workflows, as reference o
 ## Out of scope
 Mutation testing and benchmark ratchets (a later ticket if wanted).
 
-## Teaching
-`docs/learn/stacks.md`: what a stack template provides.
-
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed
 - [ ] ADR written for non-obvious choices
-- [ ] Teaching note written

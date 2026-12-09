@@ -28,10 +28,6 @@ P1-01 ADR, P2-01 spec format, AGENTS.md invariants.
 ## Out of scope
 Stacks other than the one in P2-03. Upgrades.
 
-## Teaching
-`docs/learn/generating-a-project.md`: what generation creates, step by step.
-
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed
 - [ ] ADR written for non-obvious choices
-- [ ] Teaching note written

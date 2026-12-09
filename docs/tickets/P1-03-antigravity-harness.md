@@ -28,16 +28,12 @@ A third model adds an independent reviewer and more parallel workers. Every gene
 - [ ] `xreview.sh` never picks the author's harness when another is installed and signed in. Default pairs: Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex; if that one is missing, the remaining harness; if neither, a fresh session of the author's.
 - [ ] Antigravity reviews read-only from the root checkout (main), with workspace hooks off, so a PR cannot change its reviewer; pinned model and the same size and risk-based effort as Codex; tests use a fake `agy`.
 - [ ] `setup.sh` reports whether `agy` is installed and signed in.
-- [ ] AGENTS.md and `docs/learn/agent-workflow.md` describe three harnesses.
+- [ ] AGENTS.md and `docs/WORKFLOW.md` describe three harnesses.
 - [ ] `bash scripts/check.sh` passes
 
 ## Out of scope
 Gemini API keys or any switch between subscription and API use.
 
-## Teaching
-`docs/learn/agent-workflow.md`: three harnesses, and why the reviewer is a different model when one is available.
-
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed
 - [ ] ADR written for non-obvious choices
-- [ ] Teaching note written

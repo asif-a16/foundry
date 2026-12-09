@@ -5,7 +5,7 @@
 #   bash scripts/xreview.sh --mode <pr>                     # print docs|code: which checklist the PR gets
 # Falls back to a fresh session of the same harness when the other one is missing.
 #
-# Policy (docs/learn/agent-workflow.md): block only on P0/P1 problems this PR introduces;
+# Policy (docs/WORKFLOW.md): block only on P0/P1 problems this PR introduces;
 # everything else is a follow-up. Without that limit, each round reads further into old
 # material and review never converges. For the same reason a re-review blocks only on what
 # changed since the last reviewed commit: a fresh reviewer re-reading the whole PR always
@@ -29,7 +29,7 @@ Output:
 - then one bullet per finding: '- [P<n>] <path>: <problem>. Fix: <replacement text or exact change>. Evidence: <quote or line reference from the source, code or doc that shows it>.' At most one short paragraph each;
 - then any 'Follow-up: <ticket id or area>: <note>' lines for P2/P3 items, pre-existing problems and implementation detail a ticket will settle."
 
-CODE_CHECKLIST="P0/P1 in code includes: bugs that hit normal use; missing tests for new behaviour in a foundation path (the RISKY paths below; elsewhere a missing test is P2; a fix's test that would pass on the pre-fix code counts as missing); code that breaks an AGENTS.md invariant; interface changes missing from docs/ARCHITECTURE.md; a missing docs/learn note for a ticket's implementation (P2 for tooling and workflow changes).
+CODE_CHECKLIST="P0/P1 in code includes: bugs that hit normal use; missing tests for new behaviour in a foundation path (the RISKY paths below; elsewhere a missing test is P2; a fix's test that would pass on the pre-fix code counts as missing); code that breaks an AGENTS.md invariant; interface changes missing from docs/ARCHITECTURE.md.
 Code size is a P1 matter: every line is a cost others maintain. P1: logic that duplicates code already in the repo or elsewhere in the PR (name the function to reuse or extract); code nothing calls, or that serves no acceptance criterion (options, hooks, generality, error variants or helpers for cases that do not occur); comments that restate the code, docstrings on obvious items, banners. The fix is a deletion or merge: name what goes. A shorter, clearer form of code that works is P2; give it."
 
 # A plan leaves implementation detail to tickets, where tests settle it; blocking on that detail
@@ -87,7 +87,7 @@ FILES_NOW="$(git diff --name-only --no-renames "$BASE_SHA" "$SHA")"   # both sid
 MODE="$(mode_of "$FILES_NOW")"
 CHECKLIST="$CODE_CHECKLIST"; [ "$MODE" = docs ] && CHECKLIST="$DOCS_CHECKLIST"
 # Path-triggered addenda focus the one reviewer where these PRs carry their risk. One prompt, not
-# parallel reviewers: extra fresh readers per round undo convergence (docs/learn/agent-workflow.md).
+# parallel reviewers: extra fresh readers per round undo convergence (docs/WORKFLOW.md).
 SECURITY_PATHS='^(scripts|\.githooks|\.github)/|^(\.claude/settings\.json|\.codex/hooks\.json)$'
 grep -qE "$SECURITY_PATHS" <<<"$FILES_NOW" && CHECKLIST="$CHECKLIST
 Scripts, hooks or CI changed: check for secrets in code or logs, and shell injection from PR-controlled input (branch names, paths, comments). Either is P1."

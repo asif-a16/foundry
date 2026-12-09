@@ -1,5 +1,7 @@
 # Agent workflow
 
+Why the workflow in `AGENTS.md` is shaped as it is.
+
 **What:** AI agents (Claude Code and Codex) build a project ticket by ticket, often several at once in separate git worktrees.
 
 **Rules file:** `AGENTS.md` holds all the rules. Codex reads it directly; Claude Code reads it through `CLAUDE.md`. Either tool can pick up any ticket.
@@ -45,7 +47,7 @@
 - **Only problems this PR introduced** count. Old problems become follow-ups.
 - **Only P0/P1 block** (broken build or invariant, wrong result, wrong claim others will build on). P2/P3 are follow-ups. Test: "would I block if this were the only problem?"
 - **No what-ifs.** P0/P1 needs a failure in normal use. One that needs an unusual platform, a race, hostile input or a contrived sequence is P2. Always counts: excess code (below), breaking an invariant, races between agents running at once (brain, worktrees, review state), and irreversible data loss or exposed secrets. Why: thorough reviewers always find another edge case, so a review without this rule never passes.
-- **Missing tests** block only for new behaviour in foundation paths; **missing learn notes** only for ticket work. Elsewhere both are P2. A fix's test must fail on the pre-fix code; one that passes either way cannot catch the bug, so the reviewer counts it as missing.
+- **Missing tests** block only for new behaviour in foundation paths; elsewhere they are P2. A fix's test must fail on the pre-fix code; one that passes either way cannot catch the bug, so the reviewer counts it as missing.
 - **P2s are not lost:** before merging, the author files each P2/P3 as a follow-up on the ticket or phase it belongs to (below).
 - **Each finding says how to fix it** and cites evidence (a quote or line), so the author applies it instead of re-deriving it.
 - **The first review is exhaustive:** every P0/P1 in one pass.
@@ -60,12 +62,3 @@
 - the review is for the exact latest commit (a review of old code doesn't count);
 - CI is green;
 - there are no conflicts.
-
-**Interview Qs:**
-- *Why not one agent?* Parallel worktrees ship faster. The brain keeps them from colliding.
-- *How do you know a worktree was merged?* Its remote branch is gone (`merge.sh` deletes it) and main contains its tip. An unpushed branch was never "gone", so it's kept.
-- *How do you stop two agents taking the same ticket?* `claim` is an atomic git push. The loser's push is rejected, and on retry it sees the ticket is taken.
-- *Why review by a different model?* Independent errors: one model's blind spot is often the other's strength.
-- *Why not just work around a bug and move on?* The workaround outlives the reason for it, and the next agent copies it. Fixing the cause first keeps one correct path in the code.
-- *Where do "fix this later" notes go?* On the ticket they belong to, shown when it is claimed and open until closed with a reason. A chat log is a stream; a backlog item needs an owner and a trigger.
-- *How do you stop AI review loops?* Scope findings to the diff, block only on high-severity issues, list everything else as a follow-up, and let re-reviews block only on what changed since the last review.
