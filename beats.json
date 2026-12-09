@@ -4,5 +4,17 @@
   "branch": "claude/p0-01-ticket-follow-ups",
   "text": "self-review and check",
   "at": "2026-12-09T19:02:27.747Z"
+ },
+ "followups": {
+  "next": 2,
+  "open": [
+   {
+    "n": 1,
+    "target": "P0-03",
+    "by": "claude",
+    "at": "2026-12-09 19:02Z",
+    "text": "Preserve beats.json followups key when pruning finished-ticket heartbeats (PR #3 review)."
+   }
+  ]
  }
 }
