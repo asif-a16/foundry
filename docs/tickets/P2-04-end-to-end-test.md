@@ -24,10 +24,6 @@ P2-01 sample spec, P2-02 local-only mode.
 ## Out of scope
 Generating against real GitHub in CI.
 
-## Teaching
-`docs/learn/generating-a-project.md`: how foundry tests its own output.
-
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed
 - [ ] ADR written for non-obvious choices
-- [ ] Teaching note written

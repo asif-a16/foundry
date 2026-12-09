@@ -26,10 +26,6 @@ Status lives on the `brain` branch (`node scripts/brain.mjs show`), not here.
 ## Out of scope
 <What not to do, even if tempting.>
 
-## Teaching
-`docs/learn/<topic>.md`: <what the note must explain>. Short, plain English, linked from `docs/learn/README.md`.
-
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed
 - [ ] ADR written for non-obvious choices
-- [ ] Teaching note written

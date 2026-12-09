@@ -26,10 +26,6 @@ Status lives on the `brain` branch (`node scripts/brain.mjs show`), not here.
 ## Out of scope
 Changing `TASKS.md` storage.
 
-## Teaching
-`docs/learn/agent-workflow.md`: why the default view hides finished work.
-
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed
 - [ ] ADR written for non-obvious choices
-- [ ] Teaching note written

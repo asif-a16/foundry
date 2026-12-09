@@ -3,7 +3,7 @@
 Decisions only; detail lives in tickets and code.
 
 ## Two layers
-- **Core:** tooling and rules identical in every repo: brain, worktrees, cross-review, merge gate, guard overlay, hooks, `/work`, the generic part of AGENTS.md, ticket and ADR templates, the agent-workflow teaching note.
+- **Core:** tooling and rules identical in every repo: brain, worktrees, cross-review, merge gate, guard overlay, hooks, `/work`, the generic part of AGENTS.md, ticket and ADR templates, `docs/WORKFLOW.md`.
 - **Project layer:** everything that differs per project: invariants, stack, what `check.sh` runs, foundation paths for review, review checklist additions, guard entries, CI setup, VISION, ARCHITECTURE, ROADMAP, tickets.
 - Core files read project values from the project layer; they are never edited per project.
 - Each generated repo records the core version it carries.

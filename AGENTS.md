@@ -17,7 +17,7 @@ foundry: generates AI-run project repos. You describe a project; foundry sets up
 ## Writing (code, comments, docs, commits)
 - Minimal, high-signal, necessary only.
 - Comments explain *why*, never *what*. No redundant docstrings, banners or changelog notes.
-- This covers everything written: code, docs, learn notes, PR bodies, commit messages.
+- This covers everything written: code, docs, PR bodies, commit messages.
 - Plans (VISION, ARCHITECTURE, ROADMAP, ADRs, tickets) state decisions and invariants, not implementation detail; the implementer and tests settle detail. State each rule once and refer to it.
 
 ## Code
@@ -43,7 +43,7 @@ foundry: generates AI-run project repos. You describe a project; foundry sets up
 | `docs/ROADMAP.md` | Phases and planned tickets (no status) | PR |
 | `docs/tickets/<id>-*.md` | Ticket specs | PR |
 | `docs/decisions/` | ADRs | PR |
-| `docs/learn/` | Plain-English teaching notes for the author | PR |
+| `docs/WORKFLOW.md` | Why the agent workflow and review rules are shaped as they are | PR |
 | `scripts/`, `tests/workflow/` | Agent tooling and its tests | PR |
 | `brain` branch: `TASKS.md`, `LOG.md`, `beats.json` | Live status, shared log, heartbeats | `node scripts/brain.mjs` only |
 
@@ -84,15 +84,12 @@ Claude Code: `/work`. **Codex:** follow these steps.
    It prints `.trees/<feature-name>` on branch `<agent>/<id>-<feature-name>`, cut from `origin/main`. Then `cd` into the worktree and run `claim <id>`. `<agent>` is `claude` or `codex`; the prefix tells `xreview.sh` who should review.
 2. Implement, meeting every acceptance criterion. `beat` as focus changes; `log` decisions.
    - Blocked by a bug or gap outside your ticket? Don't work around it; follow Workarounds.
-3. **Teach it:** add or update `docs/learn/<topic>.md` and link it in `docs/learn/README.md`.
-   - Short, simple, plain English, as if for a smart beginner.
-   - Cover what it is, why it matters, how it works (one formula or diagram max), and likely interview questions with short answers.
-4. Update ARCHITECTURE.md if interfaces changed. Write an ADR for non-obvious choices.
-5. Before the first push, on your diff against `origin/main`:
+3. Update ARCHITECTURE.md if interfaces changed. Write an ADR for non-obvious choices.
+4. Before the first push, on your diff against `origin/main`:
    - **Self-review** for bugs; fix every finding. Claude Code: `/code-review`. **Codex:** by hand, against `CODE_CHECKLIST` in `scripts/xreview.sh`.
    - **Quality pass:** simplify, de-duplicate, cut comments. Claude Code: `/simplify`. **Codex:** by hand. Cross-review blocks on what it misses: duplication, unused or speculative code, comments that restate code.
-6. Pull requests (below), ending merged. `log` the outcome in one line.
-7. Stop: one ticket per session (plus any fix ticket it waits on), so the next starts with a fresh context. Nothing claimable → `log "idle: queue empty"` and stop.
+5. Pull requests (below), ending merged. `log` the outcome in one line.
+6. Stop: one ticket per session (plus any fix ticket it waits on), so the next starts with a fresh context. Nothing claimable → `log "idle: queue empty"` and stop.
 - **New phase:** write its detailed ticket specs from `docs/tickets/_TEMPLATE.md` (PR), then `sync` after merge.
 - **Stale ticket** (no beat for 30+ min) → `log` a question before taking it over. Never take a ticket with an open PR.
 
@@ -115,7 +112,7 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
 2. `bash scripts/check.sh` must pass before every push.
 3. `git push -u origin HEAD`, then `gh pr create`.
    - Title in commit format.
-   - Body: ticket ID, a simple high-level overview of what the PR introduces and why (2–5 bullets, one plain line each), and the teaching note path.
+   - Body: ticket ID, a simple high-level overview of what the PR introduces and why (2–5 bullets, one plain line each).
    - No implementation detail, review history or test logs; those live in code, the ticket and the brain log. No attribution footer.
 4. `node scripts/brain.mjs set <id> review --pr <n>`.
 5. **Cross-review by the other harness:** `bash "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/scripts/xreview.sh" <n>`. It posts a PR comment.

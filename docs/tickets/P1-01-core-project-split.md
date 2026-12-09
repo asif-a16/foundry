@@ -27,10 +27,6 @@ ARCHITECTURE §Two layers. Today's project-specific values in core files include
 ## Out of scope
 The upgrade command (P1-02). Generation (P2).
 
-## Teaching
-`docs/learn/core-and-project.md`: the two layers and why.
-
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed
 - [ ] ADR written for non-obvious choices
-- [ ] Teaching note written

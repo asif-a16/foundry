@@ -26,10 +26,6 @@ VISION §Principles. P1-01's project-layer format: the spec must hold every valu
 ## Out of scope
 Writing the repo (P2-02).
 
-## Teaching
-`docs/learn/generating-a-project.md`: what the interview decides and why each answer matters.
-
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed
 - [ ] ADR written for non-obvious choices
-- [ ] Teaching note written
