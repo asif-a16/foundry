@@ -127,10 +127,13 @@ test("follow-ups added at once both land, show on claim for the ticket and its p
     brainAsync(b, "codex", "followup", "add", "p5", "phase note"),
   ]);
   assert.equal(brain(a, "claude", "followup", "add", "P6-01", "other note").status, 0);
-  // beat's read-modify-write of beats.json is unchanged from before follow-ups, so older copies keep them too.
-  assert.equal(brain(b, "codex", "beat", "P0-01", "still here").status, 0);
+  // Worktrees not yet rebased still run the brain.mjs from before follow-ups.
+  const old = join(tmp, "old-brain.mjs");
+  writeFileSync(old, git(".", "show", "fe93f31:scripts/brain.mjs"));
+  assert.equal(spawnSync(process.execPath, [old, "beat", "P0-01", "old writer"], { cwd: b, env: envFor("codex") }).status, 0);
   const all = brain(a, "claude", "followup", "list").stdout;
   assert.deepEqual([...all.matchAll(/^F(\d+) /gm)].map((m) => m[1]).sort(), ["1", "2", "3"]);
+  assert.match(brain(a, "claude", "followup", "add", "P6", "fourth").stdout, /^F4 /);
 
   const c = clone("c");
   mkdirSync(join(c, "docs/tickets"), { recursive: true });

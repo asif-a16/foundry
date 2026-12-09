@@ -105,15 +105,15 @@ function commitBrain(message, mutate, { tries = 4, timeout = 20000, create = fal
 }
 // Kept in beats.json, not a file of their own: older brain.mjs copies in other worktrees rewrite
 // only the files they know, but keep every key of beats.json.
-const followups = (beatsJson) => JSON.parse(beatsJson || "{}").followups || { next: 1, open: [] };
+const followups = (beats) => beats.followups || { next: 1, open: [] };
 const editFollowups = (message, fn) => commitBrain(message, (f) => {
   const beats = JSON.parse(f["beats.json"] || "{}");
-  beats.followups = followups(f["beats.json"]);
+  beats.followups = followups(beats);
   fn(beats.followups, f);
   f["beats.json"] = JSON.stringify(beats, null, 1);
 });
 const fmtFollowup = (f) => `F${f.n} ${f.target} · ${f.by} ${f.at} · ${f.text}`;
-const followupsFor = (id) => followups(read(`origin/${BRAIN}`, "beats.json")).open
+const followupsFor = (id) => followups(JSON.parse(read(`origin/${BRAIN}`, "beats.json") || "{}")).open
   .filter((f) => !id || f.target === id || f.target === id.split("-")[0]);
 const editBoard = (message, fn) => commitBrain(message, (f) => { const t = parse(f["TASKS.md"]); fn(t); f["TASKS.md"] = render(t); });
 
