@@ -1,4 +1,5 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-09 19:03Z · claude@claude/p0-01-ticket-follow-ups · @P0-01 PR #3 PASS review, blocked on CI: Actions jobs refused for billing (also hit PR #2). followup add/list/close is live via beats.json; follow-ups F1 (P0-03), F2 (P1-03) filed.
 - 2026-12-09 18:32Z · claude@main · @P1-03 follow-up (PR #2 review): document Antigravity hook timing in AGENTS.md; test that brain updates reach it before its next model call, including after tool use.
