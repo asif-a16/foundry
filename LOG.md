@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-09 20:50Z · claude@claude/brain-close-node · PR #4 (brain-close setup-node, guard file) reviewed PASS; owner merges by hand.
 - 2026-12-09 20:27Z · claude@main · @P0-01 merged PR #3. foundry CI now runs on self-hosted foundry-linux/foundry-windows; Actions policy 'owner only' limits workflow triggers to asif-a16 (repo is public).
 - 2026-12-09 19:03Z · claude@claude/p0-01-ticket-follow-ups · @P0-01 PR #3 PASS review, blocked on CI: Actions jobs refused for billing (also hit PR #2). followup add/list/close is live via beats.json; follow-ups F1 (P0-03), F2 (P1-03) filed.
 - 2026-12-09 18:32Z · claude@main · @P1-03 follow-up (PR #2 review): document Antigravity hook timing in AGENTS.md; test that brain updates reach it before its next model call, including after tool use.
