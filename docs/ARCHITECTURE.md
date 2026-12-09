@@ -18,9 +18,13 @@ Foundry's own tooling is tropos's, copied with project names removed. It is not 
 - What agents load by default stays small as the project grows: active tickets, a summary of finished phases, recent log (P0-02, P0-03).
 - The log is short-term messaging; lasting decisions go to ADRs or ARCHITECTURE.
 
+## Harnesses
+- Claude Code, Codex and Google Antigravity are equal: each reads AGENTS.md, runs the brain hooks and has `/work`.
+- A PR is always reviewed by a harness other than its author's.
+
 ## Gates
 - `check.sh` is the merge gate, locally and in CI.
-- Cross-review by the other harness, blocking only on P0/P1 this PR introduced; re-reviews block only on the delta.
+- Cross-review by another harness, blocking only on P0/P1 this PR introduced; re-reviews block only on the delta.
 - `merge.sh` merges only with a PASS review of the head commit, green CI and no conflicts, and never a PR touching a guard file.
 - `check-base` runs the gate with the base revision's guard files, so a PR cannot weaken its own check.
 

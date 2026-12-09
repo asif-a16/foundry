@@ -12,6 +12,7 @@ Agents' default view stays small and follow-ups are never lost, however long the
 Core and project layers are separate, versioned and upgradable.
 - P1-01 Split core and project layers
 - P1-02 Upgrade command
+- P1-03 Antigravity as a third harness
 
 ## P2: Generator
 From a description to a working, empty, private repo.
