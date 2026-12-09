@@ -55,6 +55,9 @@ node scripts/brain.mjs next                     # first claimable ticket
 node scripts/brain.mjs claim <id>               # take it (run on the ticket branch)
 node scripts/brain.mjs set <id> <todo|doing|blocked|review|done> [--q "question"] [--pr n]
 node scripts/brain.mjs log "<text>"             # notes to other agents
+node scripts/brain.mjs followup add <id|phase> "<text>"   # note for whoever claims it; claim prints it
+node scripts/brain.mjs followup list [<id|phase>]
+node scripts/brain.mjs followup close <n> "<reason>"      # fixed, ticket created or dropped
 node scripts/brain.mjs beat "<doing now>"       # heartbeat, ≤140 chars
 node scripts/brain.mjs watch --force            # new log lines from others, shared-doc changes, PR conflicts
 node scripts/brain.mjs sync                     # add board rows for new ticket specs on main
@@ -62,6 +65,7 @@ node scripts/brain.mjs fix <id> "<title>"       # reserve a fix ticket; <id> wai
 ```
 - **Tell others** anything that affects their work: interface changes, a gotcha. Use `log`. Address a ticket with `@<id>` in the text.
 - `watch` prints others' new log lines. Act on any line addressed to your ticket, or that affects your interfaces.
+- Work for a later ticket or phase is a `followup`, not a log line: the log scrolls away before that ticket starts. Close each follow-up `claim` shows you once it is handled.
 - The log is short-term. A decision that must still hold next month goes in an ADR or ARCHITECTURE.md, by PR.
 - Hooks run `show` at start, `watch` on every prompt and supported tool call, and `beat` every 5 min.
 
@@ -119,7 +123,7 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
    - Codex from the ChatGPT desktop app isn't on PATH; the script finds it (`--which`).
    - Other harness missing → a fresh session of the same one.
 6. BLOCKING → fix, push, re-run. Still BLOCKING after 5 rounds → `set <id> blocked --q "..."` for the human.
-   - Before merging, `log` each P2/P3 follow-up from the reviews (`@<id>` for the ticket it belongs to). PR comments get lost.
+   - Before merging, `followup add` each P2/P3 follow-up from the reviews, against the ticket or phase it belongs to. PR comments get lost.
 7. `bash scripts/merge.sh <n>` merges only with a PASS review of the head commit, green CI and no conflicts. The ticket goes `done` automatically.
    - It refuses any PR touching a guard file (`guard.toml` lists them). Hand it to the owner: `set <id> blocked --q "guard-file PR #<n>: owner merges by hand"`. Never weaken a check to get past it.
 

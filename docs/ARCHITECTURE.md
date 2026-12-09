@@ -14,7 +14,7 @@ Foundry's own tooling is tropos's, copied with project names removed. It is not 
 ## Brain
 - A `brain` branch with the board, log and heartbeats, written with git plumbing and retried on races. Never checked out.
 - Hooks run main's copy of `brain.mjs`, so fixes reach every worktree at once.
-- Follow-ups belong to tickets and surface when the ticket is claimed (P0-01).
+- Follow-ups target a ticket or a phase, are printed by `claim` for the ticket and its phase, and stay open until closed with a reason, which goes to the log. They live in `beats.json` under `followups`, because older `brain.mjs` copies rewrite only the files they know.
 - What agents load by default stays small as the project grows: active tickets, a summary of finished phases, recent log (P0-02, P0-03).
 - The log is short-term messaging; lasting decisions go to ADRs or ARCHITECTURE.
 

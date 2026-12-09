@@ -120,3 +120,39 @@ test("fix reserves distinct ids in the phase, blocks the filer and keeps the fix
   git(a, "checkout", "--quiet", "-b", `claude/${one}-fix`);
   assert.equal(brain(a, "claude", "claim", one).status, 0);
 });
+
+test("follow-ups added at once both land, show on claim for the ticket and its phase, and close", async () => {
+  await Promise.all([
+    brainAsync(a, "claude", "followup", "add", "P5-02", "ticket note"),
+    brainAsync(b, "codex", "followup", "add", "p5", "phase note"),
+  ]);
+  assert.equal(brain(a, "claude", "followup", "add", "P6-01", "other note").status, 0);
+  // Worktrees not yet rebased still run the brain.mjs from before follow-ups.
+  const old = join(tmp, "old-brain.mjs");
+  writeFileSync(old, git(".", "show", "fe93f31:scripts/brain.mjs"));
+  assert.equal(spawnSync(process.execPath, [old, "beat", "P0-01", "old writer"], { cwd: b, env: envFor("codex") }).status, 0);
+  const all = brain(a, "claude", "followup", "list").stdout;
+  assert.deepEqual([...all.matchAll(/^F(\d+) /gm)].map((m) => m[1]).sort(), ["1", "2", "3"]);
+  assert.match(brain(a, "claude", "followup", "add", "P6", "fourth").stdout, /^F4 /);
+
+  const c = clone("c");
+  mkdirSync(join(c, "docs/tickets"), { recursive: true });
+  writeFileSync(join(c, "docs/tickets/P5-02-x.md"), "# P5-02: Fifth\n\n**Depends on:** none · **Phase goal:** x\n");
+  git(c, "add", "-A");
+  git(c, "commit", "--quiet", "-m", "spec");
+  git(c, "push", "--quiet", "origin", "HEAD:main");
+  assert.equal(brain(a, "claude", "sync").status, 0);
+  git(a, "checkout", "--quiet", "-b", "claude/P5-02-x");
+  const claimed = brain(a, "claude", "claim", "P5-02").stdout;
+  assert.match(claimed, /P5-02 · .*ticket note/);
+  assert.match(claimed, /P5 · .*phase note/);
+  assert.doesNotMatch(claimed, /other note/);
+
+  const n = claimed.match(/^F(\d+) P5-02/m)[1];
+  assert.equal(brain(a, "claude", "followup", "close", `F${n}`, "fixed in #9").status, 0);
+  const left = brain(a, "claude", "followup", "list", "P5-02").stdout;
+  assert.doesNotMatch(left, /ticket note/);
+  assert.match(left, /phase note/);
+  assert.match(brainFile(a, "LOG.md"), /closed F\d+ P5-02 .*ticket note — fixed in #9/);
+  assert.notEqual(brain(a, "claude", "followup", "close", n, "again").status, 0);
+});

@@ -31,6 +31,11 @@
 
 **Workarounds become tickets:** if an agent hits a bug outside its ticket, it doesn't hack around it. `brain.mjs fix` reserves a fix ticket and parks the original one. Claude Code hands the fix to a subagent; Codex does it in a separate worktree; the owner merges guard-file fixes. Once the fix is merged, the original ticket continues on the fixed code. Why: a workaround hides the bug from everyone else, and nobody comes back to remove it.
 
+**Follow-ups live on tickets, not in the log:** a follow-up is a note for later work, like a review's P2 or "test X when you build Y".
+- `followup add <ticket|phase> "<text>"` stores it on the brain branch; `claim` prints the open ones for that ticket and its phase.
+- `followup close <n> "<reason>"` removes it and logs why (fixed, ticket created, dropped).
+- Why not the log: agents read only the newest log lines, so a note for a ticket weeks away scrolls out of sight before anyone claims it (tropos lost 81 this way in three weeks). Attached to the ticket, it reaches exactly the agent that needs it, when it needs it.
+
 **Self-review first:** before the first push the author reviews its own diff for bugs, not just style. Each cross-review round costs a full check and a fresh reviewer, and tropos PR #35's first round found plain logic bugs the author could have caught. 
 
 **Least code:** an agent writes thousands of lines as easily as ten, but every line is read, reviewed and maintained. So review treats duplication, unused or speculative code and comments that restate the code as blocking findings whose fix is a deletion; deletions converge, so they don't drag review out.
@@ -41,7 +46,7 @@
 - **Only P0/P1 block** (broken build or invariant, wrong result, wrong claim others will build on). P2/P3 are follow-ups. Test: "would I block if this were the only problem?"
 - **No what-ifs.** P0/P1 needs a failure in normal use. One that needs an unusual platform, a race, hostile input or a contrived sequence is P2. Always counts: excess code (below), breaking an invariant, races between agents running at once (brain, worktrees, review state), and irreversible data loss or exposed secrets. Why: thorough reviewers always find another edge case, so a review without this rule never passes.
 - **Missing tests** block only for new behaviour in foundation paths; **missing learn notes** only for ticket work. Elsewhere both are P2. A fix's test must fail on the pre-fix code; one that passes either way cannot catch the bug, so the reviewer counts it as missing.
-- **P2s are not lost:** before merging, the author logs each P2/P3 follow-up to the brain (`@<id>` for the ticket it belongs to).
+- **P2s are not lost:** before merging, the author files each P2/P3 as a follow-up on the ticket or phase it belongs to (below).
 - **Each finding says how to fix it** and cites evidence (a quote or line), so the author applies it instead of re-deriving it.
 - **The first review is exhaustive:** every P0/P1 in one pass.
 - **Re-reviews block only on the delta.** They check the earlier findings (fixed means the normal-use failure is gone; a leftover edge case is a new finding), then a new P1 counts only if it is in what changed since the last reviewed commit (P0 always counts). Why: each round starts a fresh reviewer, and a fresh reader of the whole PR always notices something new, so full re-reviews never converge (tropos PR #11 took 5 rounds).
@@ -62,4 +67,5 @@
 - *How do you stop two agents taking the same ticket?* `claim` is an atomic git push. The loser's push is rejected, and on retry it sees the ticket is taken.
 - *Why review by a different model?* Independent errors: one model's blind spot is often the other's strength.
 - *Why not just work around a bug and move on?* The workaround outlives the reason for it, and the next agent copies it. Fixing the cause first keeps one correct path in the code.
+- *Where do "fix this later" notes go?* On the ticket they belong to, shown when it is claimed and open until closed with a reason. A chat log is a stream; a backlog item needs an owner and a trigger.
 - *How do you stop AI review loops?* Scope findings to the diff, block only on high-severity issues, list everything else as a follow-up, and let re-reviews block only on what changed since the last review.
