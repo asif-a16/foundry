@@ -12,7 +12,7 @@ foundry: generates AI-run project repos. You describe a project; foundry sets up
 
 ## Communication
 - Short, concise, direct. No filler, preamble or recap. Lead with the answer.
-- Name a PR by its full URL, not just its number.
+- In replies to the owner, name a PR by its full URL, not just its number.
 
 ## Writing (code, comments, docs, commits)
 - Minimal, high-signal, necessary only.
@@ -88,7 +88,7 @@ Claude Code: `/work`. **Codex:** follow these steps.
    - **Self-review** for bugs; fix every finding. Claude Code: `/code-review`. **Codex:** by hand, against `CODE_CHECKLIST` in `scripts/xreview.sh`.
    - **Quality pass:** simplify, de-duplicate, cut comments. Claude Code: `/simplify`. **Codex:** by hand. Cross-review blocks on what it misses: duplication, unused or speculative code, comments that restate code.
 6. Pull requests (below), ending merged. `log` the outcome in one line.
-7. Stop: one ticket per session, so the next starts with a fresh context. Nothing claimable → `log "idle: queue empty"` and stop.
+7. Stop: one ticket per session (plus any fix ticket it waits on), so the next starts with a fresh context. Nothing claimable → `log "idle: queue empty"` and stop.
 - **New phase:** write its detailed ticket specs from `docs/tickets/_TEMPLATE.md` (PR), then `sync` after merge.
 - **Stale ticket** (no beat for 30+ min) → `log` a question before taking it over. Never take a ticket with an open PR.
 
