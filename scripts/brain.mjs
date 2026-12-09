@@ -9,6 +9,9 @@
 //   node scripts/brain.mjs set <id> <status> [--q "question"] [--pr n]
 //   node scripts/brain.mjs log "<text>"               decision, learning, note to other agents
 //   node scripts/brain.mjs beat [<id>] "<doing now>"  heartbeat
+//   node scripts/brain.mjs followup add <id|phase> "<text>"   note for whoever claims that ticket or phase
+//   node scripts/brain.mjs followup list [<id|phase>]         open follow-ups
+//   node scripts/brain.mjs followup close <n> "<reason>"      fixed, ticket created or dropped
 //   node scripts/brain.mjs sync                       board rows from docs/tickets/*.md on origin/main
 //   node scripts/brain.mjs fix <id> "<title>"         reserve a fix ticket in <id>'s phase; <id> waits on it
 //   node scripts/brain.mjs watch [--force]            new log lines, shared-doc changes, PR conflicts
@@ -29,6 +32,7 @@ const tryGit = (args, opts) => { try { return git(args, opts); } catch { return 
 const BRAIN = "brain";
 const STATUSES = ["todo", "doing", "blocked", "review", "done"];
 const ID = /^P\d+[a-z]?-\d+$/i;
+const PHASE = /^P\d+[a-z]?$/i;
 const SHARED = /^(AGENTS\.md|docs\/(VISION|ARCHITECTURE|ROADMAP)\.md|docs\/(decisions|research|tickets)\/)/;
 const STALE_MIN = 15, AUTO_BEAT_MS = 5 * 60000, RETRY_MS = 60000;
 const HEAD = "| Ticket | Title | Needs | Owner | Status | Branch | PR | Question |";
@@ -74,7 +78,7 @@ const row = (t, id) => t.rows.find((r) => r.ticket.toUpperCase() === String(id).
 const needsMet = (t, r) => r.needs.split(/[,\s]+/).filter(Boolean).every((n) => t.rows.find((x) => x.ticket === n.toUpperCase())?.status === "done");
 
 // --- Commit to the brain branch with plumbing, retrying on races ------------------------------
-const FILES = ["TASKS.md", "LOG.md", "beats.json"];
+const FILES = ["TASKS.md", "LOG.md", "beats.json", "followups.json"];
 function commitBrain(message, mutate, { tries = 4, timeout = 20000, create = false } = {}) {
   const pipe = { stdio: ["pipe", "pipe", "pipe"] };
   for (let attempt = 1; attempt <= tries; attempt++) {
@@ -99,6 +103,10 @@ function commitBrain(message, mutate, { tries = 4, timeout = 20000, create = fal
   if (tries > 1) fail(`Could not push to ${BRAIN} after ${tries} attempts.`);
   return false;
 }
+const parseFollowups = (json) => (json.trim() ? JSON.parse(json) : { next: 1, open: [] });
+const fmtFollowup = (f) => `F${f.n} ${f.target} · ${f.by} ${f.at} · ${f.text}`;
+const followupsFor = (id) => parseFollowups(read(`origin/${BRAIN}`, "followups.json")).open
+  .filter((f) => !id || f.target === id || f.target === id.split("-")[0]);
 const editBoard = (message, fn) => commitBrain(message, (f) => { const t = parse(f["TASKS.md"]); fn(t); f["TASKS.md"] = render(t); });
 
 // --- Local state for hooks (git common dir: shared by worktrees, never committed) -------------
@@ -107,6 +115,13 @@ const readState = () => { try { return JSON.parse(readFileSync(stateFile, "utf8"
 const writeState = (s) => { try { writeFileSync(stateFile, JSON.stringify(s)); } catch {} };
 
 const minsAgo = (iso) => Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+const stamp = () => new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
+const addLog = (f, text) => {
+  const lines = (f["LOG.md"] || "# Log\n").split("\n");
+  const at = lines.findIndex((l) => l.startsWith("- "));
+  lines.splice(at < 0 ? lines.length : at, 0, `- ${stamp()} · ${agent()}@${branch() || "?"} · ${text}`);
+  f["LOG.md"] = lines.join("\n");
+};
 const logLines = (md) => md.split("\n").filter((l) => l.startsWith("- "));
 const mergedPr = (b) => {
   try {
@@ -239,6 +254,8 @@ const commands = {
     });
     pushBeat(id, "claimed", { tries: 2 });
     console.log(`Claimed ${id} as ${agent()}`);
+    const open = followupsFor(id);
+    if (open.length) console.log(`Open follow-ups for ${id}; close each with: followup close <n> "<reason>"\n${open.map(fmtFollowup).join("\n")}`);
   },
 
   set() {
@@ -257,14 +274,40 @@ const commands = {
   log() {
     const text = pos.join(" ").replace(/\s+/g, " ").trim();
     if (!text) fail('Usage: log "<text>"');
-    const when = new Date().toISOString().slice(0, 16).replace("T", " ");
-    commitBrain(`log: ${text.slice(0, 50)}`, (f) => {
-      const lines = (f["LOG.md"] || "# Log\n").split("\n");
-      const at = lines.findIndex((l) => l.startsWith("- "));
-      lines.splice(at < 0 ? lines.length : at, 0, `- ${when}Z · ${agent()}@${branch() || "?"} · ${text}`);
-      f["LOG.md"] = lines.join("\n");
-    });
+    commitBrain(`log: ${text.slice(0, 50)}`, (f) => addLog(f, text));
     console.log("Logged.");
+  },
+
+  followup() {
+    const [sub, arg, ...words] = pos, text = words.join(" ").replace(/\s+/g, " ").trim();
+    const target = (arg || "").toUpperCase();
+    if (sub === "add" && (ID.test(target) || PHASE.test(target)) && text) {
+      let n;
+      commitBrain(`followup: ${target}`, (f) => {
+        const fu = parseFollowups(f["followups.json"]);
+        n = fu.next++;
+        fu.open.push({ n, target, by: agent(), at: stamp(), text });
+        f["followups.json"] = JSON.stringify(fu, null, 1);
+      });
+      return console.log(`F${n} added for ${target}`);
+    }
+    if (sub === "list" && (!arg || ID.test(target) || PHASE.test(target))) {
+      fetchRef(BRAIN);
+      const open = followupsFor(target);
+      return console.log(open.length ? open.map(fmtFollowup).join("\n") : "No open follow-ups.");
+    }
+    if (sub === "close" && /^F?\d+$/i.test(arg || "") && text) {
+      const n = Number(arg.replace(/^F/i, ""));
+      commitBrain(`followup: close F${n}`, (f) => {
+        const fu = parseFollowups(f["followups.json"]), hit = fu.open.find((x) => x.n === n);
+        if (!hit) fail(`F${n} is not open.`);
+        fu.open = fu.open.filter((x) => x !== hit);
+        f["followups.json"] = JSON.stringify(fu, null, 1);
+        addLog(f, `closed ${fmtFollowup(hit)} — ${text}`);
+      });
+      return console.log(`F${n} closed.`);
+    }
+    fail('Usage: followup add <id|phase> "<text>" | list [<id|phase>] | close <n> "<reason>"');
   },
 
   beat() {
@@ -332,5 +375,5 @@ const commands = {
   },
 };
 
-if (!commands[cmd]) fail(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(1, 16).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+if (!commands[cmd]) fail(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(1, 19).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
 commands[cmd]();
