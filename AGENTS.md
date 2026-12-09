@@ -12,10 +12,13 @@ foundry: generates AI-run project repos. You describe a project; foundry sets up
 
 ## Communication
 - Short, concise, direct. No filler, preamble or recap. Lead with the answer.
+- Name a PR by its full URL, not just its number.
 
 ## Writing (code, comments, docs, commits)
 - Minimal, high-signal, necessary only.
 - Comments explain *why*, never *what*. No redundant docstrings, banners or changelog notes.
+- This covers everything written: code, docs, learn notes, PR bodies, commit messages.
+- Plans (VISION, ARCHITECTURE, ROADMAP, ADRs, tickets) state decisions and invariants, not implementation detail; the implementer and tests settle detail. State each rule once and refer to it.
 
 ## Code
 - Write the least code that meets the acceptance criteria. Every line is a cost someone maintains; size is a review finding.
@@ -69,7 +72,7 @@ node scripts/brain.mjs fix <id> "<title>"       # reserve a fix ticket; <id> wai
 4. Stay inside the ticket. If the plan looks wrong, `log` it and propose a ticket change instead of drifting.
 
 ## Worker loop
-Claude Code: `/work`, or `/loop /work` to repeat. **Codex:** follow these steps.
+Claude Code: `/work`. **Codex:** follow these steps.
 1. `show`. Own a `doing` ticket → continue it. Own one `blocked` waiting on a fix that has merged → Workarounds step 4. Otherwise `next`, then:
    ```
    node scripts/worktree.mjs new "<feature name>" --ticket <id>
@@ -85,7 +88,7 @@ Claude Code: `/work`, or `/loop /work` to repeat. **Codex:** follow these steps.
    - **Self-review** for bugs; fix every finding. Claude Code: `/code-review`. **Codex:** by hand, against `CODE_CHECKLIST` in `scripts/xreview.sh`.
    - **Quality pass:** simplify, de-duplicate, cut comments. Claude Code: `/simplify`. **Codex:** by hand. Cross-review blocks on what it misses: duplication, unused or speculative code, comments that restate code.
 6. Pull requests (below), ending merged. `log` the outcome in one line.
-7. Repeat. Nothing claimable → `log "idle: queue empty"` and stop.
+7. Stop: one ticket per session, so the next starts with a fresh context. Nothing claimable → `log "idle: queue empty"` and stop.
 - **New phase:** write its detailed ticket specs from `docs/tickets/_TEMPLATE.md` (PR), then `sync` after merge.
 - **Stale ticket** (no beat for 30+ min) → `log` a question before taking it over. Never take a ticket with an open PR.
 
@@ -108,7 +111,7 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
 2. `bash scripts/check.sh` must pass before every push.
 3. `git push -u origin HEAD`, then `gh pr create`.
    - Title in commit format.
-   - Body: ticket ID, a simple high-level overview of what the PR introduces and why (2–5 short plain bullets), and the teaching note path.
+   - Body: ticket ID, a simple high-level overview of what the PR introduces and why (2–5 bullets, one plain line each), and the teaching note path.
    - No implementation detail, review history or test logs; those live in code, the ticket and the brain log. No attribution footer.
 4. `node scripts/brain.mjs set <id> review --pr <n>`.
 5. **Cross-review by the other harness:** `bash "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/scripts/xreview.sh" <n>`. It posts a PR comment.
