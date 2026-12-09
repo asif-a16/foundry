@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# main changes only through PRs (scripts/merge.sh). The brain branch is written by scripts/brain.mjs.
+set -euo pipefail
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ] && [ "${ALLOW_MAIN_PUSH:-}" != "1" ]; then   # humans only, for repo setup
+    echo "pre-push: direct pushes to main are blocked. Open a PR and merge with scripts/merge.sh." >&2
+    exit 1
+  fi
+done
+exit 0

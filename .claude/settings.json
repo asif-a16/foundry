@@ -1,0 +1,53 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh pr comment:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(node scripts/brain.mjs:*)",
+      "Bash(node scripts/worktree.mjs:*)",
+      "Bash(bash scripts/check.sh)",
+      "Bash(bash scripts/xreview.sh:*)",
+      "Bash(bash scripts/merge.sh:*)"
+    ],
+    "ask": [
+      "Bash(git reset --hard:*)",
+      "Bash(git clean:*)",
+      "Bash(git branch -D:*)",
+      "Bash(git checkout -- :*)"
+    ],
+    "deny": [
+      "Bash(gh pr merge:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push --no-verify:*)",
+      "Bash(git push * --no-verify*)",
+      "Bash(git push origin main:*)",
+      "Bash(git push origin HEAD:main:*)",
+      "Bash(ALLOW_MAIN_PUSH=1:*)",
+      "Bash(git config core.hooksPath:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/hook.mjs\" show", "timeout": 60 }] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/hook.mjs\" watch --hook", "timeout": 15 }] }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/hook.mjs\" watch --post --hook", "timeout": 15 },
+          { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/hook.mjs\" beat --hook", "timeout": 20 }
+        ]
+      }
+    ]
+  }
+}

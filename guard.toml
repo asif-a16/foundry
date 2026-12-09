@@ -1,0 +1,15 @@
+# Read by scripts/merge.sh (from origin/main) and the check-base CI job.
+
+[guard]
+# A PR touching any of these is merged only by the owner, by hand (merge.sh refuses it).
+# A trailing `/` is a directory; `path#section` is one TOML section of a file.
+files = [
+  "guard.toml#guard",
+  ".github/",
+  ".githooks/",
+  "scripts/check.sh",
+  "scripts/guard.sh",
+  "scripts/merge.sh",
+  "scripts/xreview.sh",
+  "tests/workflow/merge.test.sh",
+]

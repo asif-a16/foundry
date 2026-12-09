@@ -1,0 +1,336 @@
+#!/usr/bin/env node
+// Shared brain for every agent (Claude Code, Codex) in every worktree. Ticket status, log and
+// heartbeats live on the `brain` branch, written with git plumbing: no checkout, no worktree,
+// retried when another agent pushed first. Ticket specs stay on main (docs/tickets/, via PR).
+//
+//   node scripts/brain.mjs show                       board, questions, recent log
+//   node scripts/brain.mjs next                       first claimable ticket
+//   node scripts/brain.mjs claim <id> [--as a]        take it (fails if taken); branch = current
+//   node scripts/brain.mjs set <id> <status> [--q "question"] [--pr n]
+//   node scripts/brain.mjs log "<text>"               decision, learning, note to other agents
+//   node scripts/brain.mjs beat [<id>] "<doing now>"  heartbeat
+//   node scripts/brain.mjs sync                       board rows from docs/tickets/*.md on origin/main
+//   node scripts/brain.mjs fix <id> "<title>"         reserve a fix ticket in <id>'s phase; <id> waits on it
+//   node scripts/brain.mjs watch [--force]            new log lines, shared-doc changes, PR conflicts
+//   node scripts/brain.mjs close-merged               review tickets whose PR merged -> done
+//   node scripts/brain.mjs init                       create the brain branch (once)
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const env = { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" };
+const sh = (cmd, args, opts = {}) =>
+  execFileSync(cmd, args, { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1e7, ...opts }).trim();
+const root = sh("git", ["rev-parse", "--show-toplevel"]);
+const git = (args, opts = {}) => sh("git", args, { cwd: root, ...opts });
+const tryGit = (args, opts) => { try { return git(args, opts); } catch { return ""; } };
+
+const BRAIN = "brain";
+const STATUSES = ["todo", "doing", "blocked", "review", "done"];
+const ID = /^P\d+[a-z]?-\d+$/i;
+const SHARED = /^(AGENTS\.md|docs\/(VISION|ARCHITECTURE|ROADMAP)\.md|docs\/(decisions|research|tickets)\/)/;
+const STALE_MIN = 15, AUTO_BEAT_MS = 5 * 60000, RETRY_MS = 60000;
+const HEAD = "| Ticket | Title | Needs | Owner | Status | Branch | PR | Question |";
+
+const fail = (msg) => { console.error(msg); process.exit(1); };
+const [cmd, ...rest] = process.argv.slice(2);
+const flags = {}, pos = [];
+for (let i = 0; i < rest.length; i++) {
+  if (rest[i].startsWith("--")) {
+    const next = rest[i + 1];
+    flags[rest[i].slice(2)] = next === undefined || next.startsWith("--") ? true : rest[++i];
+  } else pos.push(rest[i]);
+}
+
+const fetchRef = (b, timeout = 20000) => {
+  try { git(["fetch", "--quiet", "origin", `+refs/heads/${b}:refs/remotes/origin/${b}`], { timeout }); return true; }
+  catch { return false; }
+};
+const read = (ref, path) => tryGit(["show", `${ref}:${path}`]);
+const branch = () => tryGit(["branch", "--show-current"]);
+// Codex sets no marker we can rely on; Claude Code sets CLAUDECODE.
+const agent = () => flags.as || process.env.BRAIN_AGENT || (process.env.CLAUDECODE ? "claude" : "codex");
+const ticketOfBranch = (b = branch()) => (b.match(/(P\d+[a-z]?-\d+)/i) || [])[1]?.toUpperCase() || "";
+
+// --- Board table ------------------------------------------------------------------------------
+function parse(md) {
+  const lines = md.split("\n");
+  const start = lines.findIndex((l) => l.startsWith("| Ticket |"));
+  if (start < 0) return { lines: [HEAD, "|-|-|-|-|-|-|-|-|"], start: 0, end: 2, rows: [] };
+  const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  const head = cells(lines[start]).map((h) => h.toLowerCase());
+  let end = start + 2;
+  while (end < lines.length && lines[end].startsWith("|")) end++;
+  const rows = lines.slice(start + 2, end).map((l) => Object.fromEntries(head.map((h, i) => [h, cells(l)[i] ?? ""])));
+  return { lines, start, end, head, rows };
+}
+function render(t) {
+  const head = ["ticket", "title", "needs", "owner", "status", "branch", "pr", "question"];
+  const fmt = (r) => "| " + head.map((h) => String(r[h] ?? "").replace(/[|\n]/g, " ")).join(" | ") + " |";
+  return [...t.lines.slice(0, t.start + 2), ...t.rows.map(fmt), ...t.lines.slice(t.end)].join("\n");
+}
+const row = (t, id) => t.rows.find((r) => r.ticket.toUpperCase() === String(id).toUpperCase()) || fail(`${id} not on the board. Run: node scripts/brain.mjs sync`);
+const needsMet = (t, r) => r.needs.split(/[,\s]+/).filter(Boolean).every((n) => t.rows.find((x) => x.ticket === n.toUpperCase())?.status === "done");
+
+// --- Commit to the brain branch with plumbing, retrying on races ------------------------------
+const FILES = ["TASKS.md", "LOG.md", "beats.json"];
+function commitBrain(message, mutate, { tries = 4, timeout = 20000, create = false } = {}) {
+  const pipe = { stdio: ["pipe", "pipe", "pipe"] };
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    fetchRef(BRAIN, timeout);
+    const parent = tryGit(["rev-parse", "--verify", "--quiet", `origin/${BRAIN}`]);
+    if (!parent && !create) fail("No brain branch on origin. Run: node scripts/brain.mjs init");
+    const files = Object.fromEntries(FILES.map((f) => [f, parent ? read(`origin/${BRAIN}`, f) : ""]));
+    if (mutate(files) === false) return false;
+    const tree = sh("git", ["mktree"], { cwd: root, ...pipe, input: FILES.map((f) =>
+      `100644 blob ${sh("git", ["hash-object", "-w", "--stdin"], { cwd: root, ...pipe, input: files[f].replace(/\n*$/, "\n") })}\t${f}\n`).join("") });
+    if (parent && tree === git(["rev-parse", `${parent}^{tree}`])) return true;
+    const commit = git(["commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", message]);
+    try { git(["push", "--quiet", "origin", `${commit}:refs/heads/${BRAIN}`], { timeout }); fetchRef(BRAIN, timeout); return true; }
+    catch (e) {
+      if (!/non-fast-forward|fetch first|rejected|cannot lock ref/.test(String(e.stderr || e.message))) {
+        if (tries > 1) fail(String(e.stderr || e.message).trim());
+        return false;
+      }
+      if (tries > 1) console.error(`brain moved, retrying (${attempt}/${tries})`);
+    }
+  }
+  if (tries > 1) fail(`Could not push to ${BRAIN} after ${tries} attempts.`);
+  return false;
+}
+const editBoard = (message, fn) => commitBrain(message, (f) => { const t = parse(f["TASKS.md"]); fn(t); f["TASKS.md"] = render(t); });
+
+// --- Local state for hooks (git common dir: shared by worktrees, never committed) -------------
+const stateFile = join(resolve(root, git(["rev-parse", "--git-common-dir"])), "brain-state.json");
+const readState = () => { try { return JSON.parse(readFileSync(stateFile, "utf8")); } catch { return {}; } };
+const writeState = (s) => { try { writeFileSync(stateFile, JSON.stringify(s)); } catch {} };
+
+const minsAgo = (iso) => Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+const logLines = (md) => md.split("\n").filter((l) => l.startsWith("- "));
+const mergedPr = (b) => {
+  try {
+    const prs = JSON.parse(sh("gh", ["pr", "list", "--head", b, "--state", "all", "--json", "number,state"], { cwd: root, timeout: 15000 }));
+    if (prs.some((p) => p.state === "OPEN")) return "";
+    return String(prs.find((p) => p.state === "MERGED")?.number || "");
+  } catch { return ""; }
+};
+function pushBeat(id, text, opts) {
+  return commitBrain(`beat ${id}`, (f) => {
+    const beats = (() => { try { return JSON.parse(f["beats.json"] || "{}"); } catch { return {}; } })();
+    beats[id] = { agent: agent(), branch: branch(), text: text || beats[id]?.text || "", at: new Date().toISOString() };
+    f["beats.json"] = JSON.stringify(beats, null, 1);
+  }, opts);
+}
+function conflictNotices(mainHash) {
+  let prs;
+  try { prs = JSON.parse(sh("gh", ["pr", "list", "--author", "@me", "--state", "open", "--json", "number,headRefName"], { cwd: root, timeout: 6000 })); }
+  catch { return []; }
+  const s = readState(), told = s.conflicts || {}, out = [];
+  for (const { number, headRefName: b } of prs) {
+    if (told[number] === mainHash) continue;
+    const ref = [`refs/heads/${b}`, `refs/remotes/origin/${b}`].find((r) => tryGit(["rev-parse", "--verify", "--quiet", r]));
+    if (!ref) continue;
+    try { git(["merge-tree", "--write-tree", "origin/main", ref], { timeout: 5000 }); continue; }
+    catch (e) { if (e.status !== 1) continue; }
+    told[number] = mainHash;
+    out.push(`[brain] PR #${number} (${b}) conflicts with main. In its worktree: git fetch origin && git merge origin/main, resolve, ` +
+      `bash scripts/check.sh, push (no force), then cross-review from main (AGENTS.md Pull requests step 5) and bash scripts/merge.sh ${number}.`);
+  }
+  if (out.length) writeState({ ...readState(), conflicts: told });
+  return out;
+}
+
+// --- Commands --------------------------------------------------------------------------------
+const commands = {
+  init() {
+    fetchRef(BRAIN);
+    if (tryGit(["rev-parse", "--verify", "--quiet", `origin/${BRAIN}`])) return console.log("brain already exists.");
+    commitBrain("chore: init brain", (f) => {
+      f["TASKS.md"] = `# Tasks\n\nEdit only with \`node scripts/brain.mjs\`. Specs: docs/tickets/<id>-*.md on main.\nStatus: ${STATUSES.join(" · ")}.\n\n${HEAD}\n|-|-|-|-|-|-|-|-|`;
+      f["LOG.md"] = "# Log\n\nNewest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.\n";
+      f["beats.json"] = "{}";
+    }, { create: true });
+    console.log("brain created. Next: node scripts/brain.mjs sync");
+  },
+
+  sync() {
+    fetchRef("main");
+    const specs = tryGit(["ls-tree", "--name-only", "origin/main", "docs/tickets/"]).split("\n")
+      .map((p) => ({ p, id: (p.match(/\/(P\d+[a-z]?-\d+)-/i) || [])[1]?.toUpperCase() })).filter((x) => x.id);
+    const added = [];
+    editBoard("chore: sync tickets", (t) => {
+      for (const { p, id } of specs) {
+        const md = read("origin/main", p);
+        const title = (md.match(/^#\s*[^:]+:\s*(.+)$/m) || [])[1] || id;
+        const needs = (((md.match(/\*\*Depends on:\*\*\s*([^·\n]+)/) || [])[1] || "").match(/P\d+[a-z]?-\d+/gi)?.join(",") || "").toUpperCase();
+        const r = t.rows.find((x) => x.ticket === id);
+        // Specs can change by PR before work starts; claimed rows stay as claimed.
+        if (r) { if (r.status === "todo" && (r.title !== title || r.needs !== needs)) { Object.assign(r, { title, needs }); added.push(`${id} (updated)`); } }
+        else { t.rows.push({ ticket: id, title, needs, status: "todo" }); added.push(id); }
+      }
+    });
+    console.log(added.length ? `Synced ${added.join(", ")}` : "Board matches the specs on main.");
+  },
+
+  // One board edit reserves the id, so two agents filing at once never share one.
+  fix() {
+    const [rawId, ...words] = pos, id = (rawId || "").toUpperCase(), title = words.join(" ").trim();
+    if (!ID.test(id) || !title) fail('Usage: fix <your id> "<title>"');
+    const phase = id.split("-")[0];
+    fetchRef("main");
+    // Count specs on main too: one may have merged before anyone ran `sync`.
+    const specs = tryGit(["ls-tree", "--name-only", "origin/main", "docs/tickets/"]).split("\n");
+    const num = new RegExp(`^(?:.*/)?${phase}-(\\d+)`, "i");
+    let fixId;
+    editBoard(`chore: fix ticket for ${id}`, (t) => {
+      const r = row(t, id);
+      const nums = [...specs, ...t.rows.map((x) => x.ticket)].map((x) => (x.match(num) || [])[1]).filter(Boolean).map(Number);
+      fixId = `${phase}-${String(Math.max(0, ...nums) + 1).padStart(2, "0")}`;
+      // Owned but unbranched: `next` skips it, and only the filer's agent may claim it.
+      t.rows.push({ ticket: fixId, title, owner: agent(), status: "todo" });
+      Object.assign(r, { status: "blocked", question: `waiting on ${fixId}` });
+    });
+    console.log(fixId);
+  },
+
+  show() {
+    const online = fetchRef(BRAIN) && fetchRef("main");
+    if (online) try { sh(process.execPath, [fileURLToPath(import.meta.url), "close-merged"], { cwd: root, timeout: 40000 }); fetchRef(BRAIN); } catch {}
+    writeState({ ...readState(), seenBrain: tryGit(["rev-parse", `origin/${BRAIN}`]), seenMain: tryGit(["rev-parse", "origin/main"]) });
+    const tasks = read(`origin/${BRAIN}`, "TASKS.md");
+    if (!tasks) return console.log("No brain branch yet. Run: node scripts/brain.mjs init && node scripts/brain.mjs sync");
+    let beats = {};
+    try { beats = JSON.parse(read(`origin/${BRAIN}`, "beats.json") || "{}"); } catch {}
+    console.log(`brain${online ? "" : " (offline, last fetched)"} · you: ${agent()}@${branch() || "?"}`);
+    for (const r of parse(tasks).rows) {
+      const who = [r.owner, r.branch, r.pr && `PR #${r.pr}`].filter(Boolean).join(" · ");
+      console.log(`${r.ticket.padEnd(7)} ${(r.status || "todo").padEnd(7)} ${r.title}${who ? ` (${who})` : ""}`);
+      if (r.question) console.log(`        Q: ${r.question}`);
+      if (r.status === "doing") {
+        const b = beats[r.ticket];
+        console.log(b ? `        ${minsAgo(b.at) > STALE_MIN ? "STALE " : ""}beat ${minsAgo(b.at)}m ago${b.text ? `: ${b.text}` : ""}` : "        no heartbeat yet");
+      }
+    }
+    const log = logLines(read(`origin/${BRAIN}`, "LOG.md")).slice(0, 10);
+    if (log.length) console.log("\nLog:\n" + log.join("\n"));
+  },
+
+  next() {
+    fetchRef(BRAIN);
+    const t = parse(read(`origin/${BRAIN}`, "TASKS.md"));
+    const r = t.rows.find((x) => (x.status || "todo") === "todo" && !x.owner && needsMet(t, x));
+    console.log(r ? `${r.ticket} ${r.title}` : "No claimable ticket.");
+  },
+
+  claim() {
+    const id = (pos[0] || "").toUpperCase();
+    if (!ID.test(id)) fail("Usage: claim <id> [--as claude|codex]");
+    const b = branch();
+    editBoard(`chore: claim ${id}`, (t) => {
+      const r = row(t, id);
+      // Several sessions share one agent name, so only the recorded branch may resume a claim.
+      // A reserved fix (owner, no branch yet) goes to its filer's agent.
+      if (r.owner && !(r.owner === agent() && (!r.branch || r.branch === b)))
+        fail(`${id} is taken by ${r.owner} on ${r.branch || "?"} (${r.status}). Pick another: node scripts/brain.mjs next`);
+      if (!b || b === "main") fail("Claim from the ticket branch: node scripts/worktree.mjs new \"<feature>\" --ticket <id>");
+      if (!needsMet(t, r) && !flags.force) fail(`${id} needs ${r.needs}, not done yet.`);
+      Object.assign(r, { owner: agent(), status: "doing", branch: b });
+    });
+    pushBeat(id, "claimed", { tries: 2 });
+    console.log(`Claimed ${id} as ${agent()}`);
+  },
+
+  set() {
+    const [rawId, status] = pos, id = (rawId || "").toUpperCase();
+    if (!ID.test(id) || !STATUSES.includes(status)) fail(`Usage: set <id> <${STATUSES.join("|")}> [--q "question"] [--pr n]`);
+    editBoard(`chore: set ${id} ${status}`, (t) => {
+      const r = row(t, id);
+      r.status = status;
+      if (typeof flags.pr === "string") r.pr = flags.pr;
+      if (typeof flags.q === "string") r.question = flags.q;
+      else if (status !== "blocked") r.question = "";
+    });
+    console.log(`${id} → ${status}`);
+  },
+
+  log() {
+    const text = pos.join(" ").replace(/\s+/g, " ").trim();
+    if (!text) fail('Usage: log "<text>"');
+    const when = new Date().toISOString().slice(0, 16).replace("T", " ");
+    commitBrain(`log: ${text.slice(0, 50)}`, (f) => {
+      const lines = (f["LOG.md"] || "# Log\n").split("\n");
+      const at = lines.findIndex((l) => l.startsWith("- "));
+      lines.splice(at < 0 ? lines.length : at, 0, `- ${when}Z · ${agent()}@${branch() || "?"} · ${text}`);
+      f["LOG.md"] = lines.join("\n");
+    });
+    console.log("Logged.");
+  },
+
+  beat() {
+    const id = ID.test(pos[0] || "") ? pos.shift().toUpperCase() : ticketOfBranch();
+    if (flags.hook) {
+      // Runs after every tool call: throttled, silent, never fails. Inline, not detached:
+      // Claude Code on Windows kills a hook's child processes when the hook exits.
+      try {
+        if (!id) return;
+        const s = readState();
+        if (Date.now() - (s.beats?.[id] || 0) < AUTO_BEAT_MS) return;
+        writeState({ ...s, beats: { ...s.beats, [id]: Date.now() } });
+        if (!pushBeat(id, "", { tries: 1, timeout: 8000 })) {
+          const s2 = readState();
+          writeState({ ...s2, beats: { ...s2.beats, [id]: Date.now() - AUTO_BEAT_MS + RETRY_MS } });
+        }
+      } catch {}
+      return;
+    }
+    if (!id) fail('Usage: beat [<id>] "<doing now>" (or run on a ticket branch)');
+    pushBeat(id, pos.join(" ").slice(0, 140));
+    console.log(`Beat ${id}`);
+  },
+
+  watch() {
+    // Runs from hooks on every prompt and after every tool call.
+    // Must be quiet, fast and never fail.
+    try {
+      let sid = "default";
+      if (flags.hook) try { sid = JSON.parse(readFileSync(0, "utf8")).session_id || sid; } catch {}
+      const s = readState()[sid] || {};
+      const save = (v) => writeState({ ...readState(), [sid]: v });
+      const say = (text) => console.log(flags.post ? JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: text } }) : text);
+      if (!flags.force && Date.now() - (s.last || 0) < 60000) return;
+      save({ ...s, last: Date.now() });
+      const gotBrain = fetchRef(BRAIN, 8000), gotMain = fetchRef("main", 8000);
+      if (!gotBrain || !gotMain) return;
+      const brainNow = tryGit(["rev-parse", `origin/${BRAIN}`]), mainNow = tryGit(["rev-parse", "origin/main"]);
+      const out = [];
+      if (s.brain && s.brain !== brainNow) {
+        const seen = new Set(logLines(read(s.brain, "LOG.md")));
+        const fresh = logLines(read(brainNow, "LOG.md")).filter((l) => !seen.has(l) && !l.includes(` · ${agent()}@${branch()} · `));
+        if (fresh.length) out.push("[brain] new log:\n" + fresh.slice(0, 8).join("\n"));
+      }
+      if (s.main && s.main !== mainNow) {
+        const files = tryGit(["diff", "--name-only", s.main, mainNow]).split("\n").filter((f) => SHARED.test(f));
+        if (files.length) out.push(`[brain] main changed: ${files.join(", ")}\nRead them from origin/main. Rules, vision or architecture changed → update your branch (rebase if no PR yet, else merge origin/main).`);
+      }
+      out.push(...conflictNotices(mainNow));
+      save({ ...s, last: Date.now(), brain: brainNow, main: mainNow });
+      if (out.length) say(out.join("\n"));
+    } catch {}
+  },
+
+  "close-merged"() {
+    fetchRef(BRAIN);
+    const hits = parse(read(`origin/${BRAIN}`, "TASKS.md")).rows
+      .filter((r) => r.status === "review" && r.branch)
+      .map((r) => ({ id: r.ticket, branch: r.branch, pr: mergedPr(r.branch) })).filter((h) => h.pr);
+    if (!hits.length) return console.log("No merged review tickets.");
+    editBoard(`chore: ${hits.map((h) => h.id).join(", ")} done (merged)`, (t) => {
+      for (const h of hits) { const r = row(t, h.id); if (r.status === "review") Object.assign(r, { status: "done", pr: h.pr, question: "" }); }
+    });
+    console.log(hits.map((h) => `${h.id} done (PR #${h.pr} merged)`).join("\n"));
+  },
+};
+
+if (!commands[cmd]) fail(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(1, 16).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+commands[cmd]();

@@ -1,0 +1,33 @@
+name: check-base
+# The same gate built from the base revision, so a PR cannot edit its way past it.
+# The PR's files are checked out as data, with every guard file reset to the base version.
+# PR code still runs here, so the job gets a read-only token and no secrets.
+on:
+  pull_request_target:
+permissions:
+  contents: read
+concurrency:
+  group: check-base-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  check-base:
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: PR files with base guard files
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch -q origin "$HEAD_SHA"
+          cp scripts/guard.sh "$RUNNER_TEMP/guard.sh"
+          bash "$RUNNER_TEMP/guard.sh" overlay "$BASE" "$HEAD_SHA"
+          git status --short
+      - run: bash scripts/check.sh

@@ -1,0 +1,139 @@
+# Agent instructions
+
+These rules bind Claude Code (via CLAUDE.md) and Codex equally, so either harness can pick up any work.
+- Both run the brain hooks: `.claude/settings.json` (Claude Code), `.codex/hooks.json` (Codex; trust them once via `/hooks`).
+- Codex lacks the `/work` command, so it follows steps marked **Codex:** by hand.
+- Changes to this file go through a PR.
+
+Claude is the long-term maintainer. Readers are AI agents. Optimize for them.
+
+## Project
+foundry: generates AI-run project repos. You describe a project; foundry sets up the agent infrastructure (brain, worktrees, cross-review, merge gate, rules, plan, phase 0 tickets) so agents can build it. It never builds the project itself. It is built with its own process, ticket by ticket.
+
+## Communication
+- Short, concise, direct. No filler, preamble or recap. Lead with the answer.
+
+## Writing (code, comments, docs, commits)
+- Minimal, high-signal, necessary only.
+- Comments explain *why*, never *what*. No redundant docstrings, banners or changelog notes.
+
+## Code
+- Write the least code that meets the acceptance criteria. Every line is a cost someone maintains; size is a review finding.
+- No speculative code: no options, generality, helpers or error variants for cases that do not occur.
+- Never duplicate. Search first, then reuse or extract.
+- Readable over clever: plain control flow, clear names. Simplify when touched.
+- Comments are rare: only a non-obvious *why*. Delete any that restate the code.
+- Delete dead code; don't comment it out.
+
+## Invariants (never violate)
+- **Infrastructure only:** a generated repo holds rules, plan, tickets, tooling and at most an empty project that builds. Never product code.
+- **One core:** core files are identical in every generated repo. Project-specific values live only in the project layer, never edited into core files.
+- **Green from the first commit:** a generated repo passes its own `scripts/check.sh` and CI before any ticket starts.
+- **Upgrades never touch the project layer.**
+- **Gates are never weakened** to get a change through, in foundry or in what it generates.
+- **Generated repos are private** and carry no personal data beyond the git author.
+
+## Repo map
+| Path | Purpose | Changes via |
+|-|-|-|
+| `docs/VISION.md`, `docs/ARCHITECTURE.md` | End goal; current shape | PR |
+| `docs/ROADMAP.md` | Phases and planned tickets (no status) | PR |
+| `docs/tickets/<id>-*.md` | Ticket specs | PR |
+| `docs/decisions/` | ADRs | PR |
+| `docs/learn/` | Plain-English teaching notes for the author | PR |
+| `scripts/`, `tests/workflow/` | Agent tooling and its tests | PR |
+| `brain` branch: `TASKS.md`, `LOG.md`, `beats.json` | Live status, shared log, heartbeats | `node scripts/brain.mjs` only |
+
+## Brain (shared memory across agents and worktrees)
+`brain` is a separate branch. Every agent in every worktree reads and writes it through `scripts/brain.mjs`. It never touches main or your checkout.
+```
+node scripts/brain.mjs show                     # board, questions, recent log
+node scripts/brain.mjs next                     # first claimable ticket
+node scripts/brain.mjs claim <id>               # take it (run on the ticket branch)
+node scripts/brain.mjs set <id> <todo|doing|blocked|review|done> [--q "question"] [--pr n]
+node scripts/brain.mjs log "<text>"             # notes to other agents
+node scripts/brain.mjs beat "<doing now>"       # heartbeat, ≤140 chars
+node scripts/brain.mjs watch --force            # new log lines from others, shared-doc changes, PR conflicts
+node scripts/brain.mjs sync                     # add board rows for new ticket specs on main
+node scripts/brain.mjs fix <id> "<title>"       # reserve a fix ticket; <id> waits on it (Workarounds)
+```
+- **Tell others** anything that affects their work: interface changes, a gotcha. Use `log`. Address a ticket with `@<id>` in the text.
+- `watch` prints others' new log lines. Act on any line addressed to your ticket, or that affects your interfaces.
+- The log is short-term. A decision that must still hold next month goes in an ADR or ARCHITECTURE.md, by PR.
+- Hooks run `show` at start, `watch` on every prompt and supported tool call, and `beat` every 5 min.
+
+## Every session
+1. `node scripts/brain.mjs show` (automatic via hooks).
+2. Read `docs/VISION.md`, `docs/ARCHITECTURE.md` and your ticket spec, plus the ADRs it links.
+3. No ticket → `next` → create the branch/worktree → `claim`.
+4. Stay inside the ticket. If the plan looks wrong, `log` it and propose a ticket change instead of drifting.
+
+## Worker loop
+Claude Code: `/work`, or `/loop /work` to repeat. **Codex:** follow these steps.
+1. `show`. Own a `doing` ticket → continue it. Own one `blocked` waiting on a fix that has merged → Workarounds step 4. Otherwise `next`, then:
+   ```
+   node scripts/worktree.mjs new "<feature name>" --ticket <id>
+   ```
+   It prints `.trees/<feature-name>` on branch `<agent>/<id>-<feature-name>`, cut from `origin/main`. Then `cd` into the worktree and run `claim <id>`. `<agent>` is `claude` or `codex`; the prefix tells `xreview.sh` who should review.
+2. Implement, meeting every acceptance criterion. `beat` as focus changes; `log` decisions.
+   - Blocked by a bug or gap outside your ticket? Don't work around it; follow Workarounds.
+3. **Teach it:** add or update `docs/learn/<topic>.md` and link it in `docs/learn/README.md`.
+   - Short, simple, plain English, as if for a smart beginner.
+   - Cover what it is, why it matters, how it works (one formula or diagram max), and likely interview questions with short answers.
+4. Update ARCHITECTURE.md if interfaces changed. Write an ADR for non-obvious choices.
+5. Before the first push, on your diff against `origin/main`:
+   - **Self-review** for bugs; fix every finding. Claude Code: `/code-review`. **Codex:** by hand, against `CODE_CHECKLIST` in `scripts/xreview.sh`.
+   - **Quality pass:** simplify, de-duplicate, cut comments. Claude Code: `/simplify`. **Codex:** by hand. Cross-review blocks on what it misses: duplication, unused or speculative code, comments that restate code.
+6. Pull requests (below), ending merged. `log` the outcome in one line.
+7. Repeat. Nothing claimable → `log "idle: queue empty"` and stop.
+- **New phase:** write its detailed ticket specs from `docs/tickets/_TEMPLATE.md` (PR), then `sync` after merge.
+- **Stale ticket** (no beat for 30+ min) → `log` a question before taking it over. Never take a ticket with an open PR.
+
+## Workarounds
+A hack around someone else's bug or gap becomes permanent. Fix the cause first, then continue.
+1. `node scripts/brain.mjs fix <your id> "<title>"` prints a fix id: the next free one in your phase, reserved atomically. It adds the fix row, reserved for your agent so `next` skips it, and marks your ticket blocked waiting on it.
+2. `log` what broke and why, with `@<your id>`.
+3. Run the fix ticket's worker loop. Its spec, from `_TEMPLATE.md` with the symptom and a failing test as acceptance criteria, goes in the fix PR. Claude Code: a subagent runs `/work <fix id>`. **Codex:** do it yourself in its own worktree.
+4. Once it is merged, `set <your id> doing` and merge `origin/main` into your branch (rebase if it has no PR yet). Continue without the workaround.
+- If the fix is a guard-file PR, the owner merges it by hand. Your ticket stays blocked until then; afterwards, `set <fix id> done` too.
+
+## Worktrees
+- All feature work happens in `.trees/<feature-name>`, never the root. The root stays on `main`; features reach it only by merged PR.
+- Create worktrees only with `node scripts/worktree.mjs new` (omit `--ticket` for non-ticket work).
+- `new` fetches (fails offline unless `--offline`), fast-forwards root `main`, cuts from `origin/main`, and first prunes merged worktrees, deleted folders and their hanging processes.
+- Also: `list`, `prune`, `rm <feature>` (clean only; keeps the branch).
+
+## Pull requests
+1. Commit on your branch. `git fetch origin && git rebase origin/main` (before the first push only; afterwards merge `origin/main`, never force-push).
+2. `bash scripts/check.sh` must pass before every push.
+3. `git push -u origin HEAD`, then `gh pr create`.
+   - Title in commit format.
+   - Body: ticket ID, a simple high-level overview of what the PR introduces and why (2–5 short plain bullets), and the teaching note path.
+   - No implementation detail, review history or test logs; those live in code, the ticket and the brain log. No attribution footer.
+4. `node scripts/brain.mjs set <id> review --pr <n>`.
+5. **Cross-review by the other harness:** `bash "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/scripts/xreview.sh" <n>`. It posts a PR comment.
+   - This runs the root checkout's copy (main), never the PR's: a PR must not edit the reviewer that reviews it.
+   - Codex from the ChatGPT desktop app isn't on PATH; the script finds it (`--which`).
+   - Other harness missing → a fresh session of the same one.
+6. BLOCKING → fix, push, re-run. Still BLOCKING after 5 rounds → `set <id> blocked --q "..."` for the human.
+   - Before merging, `log` each P2/P3 follow-up from the reviews (`@<id>` for the ticket it belongs to). PR comments get lost.
+7. `bash scripts/merge.sh <n>` merges only with a PASS review of the head commit, green CI and no conflicts. The ticket goes `done` automatically.
+   - It refuses any PR touching a guard file (`guard.toml` lists them). Hand it to the owner: `set <id> blocked --q "guard-file PR #<n>: owner merges by hand"`. Never weaken a check to get past it.
+
+## Git
+- Never credit Claude, Anthropic, Codex or OpenAI in commits or PRs: no `Co-Authored-By`, no "Generated with". Sole author: Asif.
+- [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope)!: description`.
+  - Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`.
+  - Subject imperative, lowercase, no period, ≤72 chars. The body says why, wrapped at 72.
+  - One logical change per commit.
+- Never push to main (`.githooks/pre-push` blocks it). Never force-push, never `--no-verify`, never `gh pr merge` directly.
+- Secrets go only in `.env` (gitignored).
+
+## Setup (once per clone)
+- Run `bash scripts/setup.sh`.
+- **Codex:** network access is needed for git, gh and brain. In `~/.codex/config.toml`:
+  ```
+  sandbox_mode = "workspace-write"
+  [sandbox_workspace_write]
+  network_access = true
+  ```

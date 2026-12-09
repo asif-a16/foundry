@@ -1,0 +1,42 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const c=require('child_process');const t=c.execSync('git rev-parse --show-toplevel').toString().trim();process.exit(c.spawnSync(process.execPath,[t+'/scripts/hook.mjs',...process.argv.slice(1)],{stdio:'inherit'}).status??1)\" watch --post --hook",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node -e \"const c=require('child_process');const t=c.execSync('git rev-parse --show-toplevel').toString().trim();process.exit(c.spawnSync(process.execPath,[t+'/scripts/hook.mjs',...process.argv.slice(1)],{stdio:'inherit'}).status??1)\" beat --hook",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const c=require('child_process');const t=c.execSync('git rev-parse --show-toplevel').toString().trim();process.exit(c.spawnSync(process.execPath,[t+'/scripts/hook.mjs',...process.argv.slice(1)],{stdio:'inherit'}).status??1)\" show",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const c=require('child_process');const t=c.execSync('git rev-parse --show-toplevel').toString().trim();process.exit(c.spawnSync(process.execPath,[t+'/scripts/hook.mjs',...process.argv.slice(1)],{stdio:'inherit'}).status??1)\" watch --hook",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+# Architecture
+
+Decisions only; detail lives in tickets and code.
+
+## Two layers
+- **Core:** tooling and rules identical in every repo: brain, worktrees, cross-review, merge gate, guard overlay, hooks, `/work`, the generic part of AGENTS.md, ticket and ADR templates, the agent-workflow teaching note.
+- **Project layer:** everything that differs per project: invariants, stack, what `check.sh` runs, foundation paths for review, review checklist additions, guard entries, CI setup, VISION, ARCHITECTURE, ROADMAP, tickets.
+- Core files read project values from the project layer; they are never edited per project.
+- Each generated repo records the core version it carries.
+
+## Today (bootstrap)
+Foundry's own tooling is tropos's, copied with project names removed. It is not yet split into layers (P1-01).
+
+## Brain
+- A `brain` branch with the board, log and heartbeats, written with git plumbing and retried on races. Never checked out.
+- Hooks run main's copy of `brain.mjs`, so fixes reach every worktree at once.
+- Follow-ups belong to tickets and surface when the ticket is claimed (P0-01).
+- What agents load by default stays small as the project grows: active tickets, a summary of finished phases, recent log (P0-02, P0-03).
+- The log is short-term messaging; lasting decisions go to ADRs or ARCHITECTURE.
+
+## Gates
+- `check.sh` is the merge gate, locally and in CI.
+- Cross-review by the other harness, blocking only on P0/P1 this PR introduced; re-reviews block only on the delta.
+- `merge.sh` merges only with a PASS review of the head commit, green CI and no conflicts, and never a PR touching a guard file.
+- `check-base` runs the gate with the base revision's guard files, so a PR cannot weaken its own check.
+
+## Generation
+- A Claude Code command in foundry runs an interview, writes a project spec, and generates the repo from core plus a stack template plus the spec.
+- Stacks are templates for the empty project, its checks and CI. Rust first.
+- Generation ends with the repo pushed, the brain initialised and synced, and CI green.
+
+## Upgrade
+- An `upgrade` command in a generated repo replaces core files with a newer foundry version, as a normal PR through the normal gates.
+
+## CI
+- Workflows pick runners from repo variables `LINUX_RUNNER` and `WINDOWS_RUNNER`; unset, GitHub-hosted runners.
