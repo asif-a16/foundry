@@ -32,7 +32,7 @@
 **Workarounds become tickets:** if an agent hits a bug outside its ticket, it doesn't hack around it. `brain.mjs fix` reserves a fix ticket and parks the original one. Claude Code hands the fix to a subagent; Codex does it in a separate worktree; the owner merges guard-file fixes. Once the fix is merged, the original ticket continues on the fixed code. Why: a workaround hides the bug from everyone else, and nobody comes back to remove it.
 
 **Follow-ups live on tickets, not in the log:** a follow-up is a note for later work, like a review's P2 or "test X when you build Y".
-- `followup add <ticket|phase> "<text>"` stores it in `followups.json` on the brain branch; `claim` prints the open ones for that ticket and its phase.
+- `followup add <ticket|phase> "<text>"` stores it on the brain branch; `claim` prints the open ones for that ticket and its phase.
 - `followup close <n> "<reason>"` removes it and logs why (fixed, ticket created, dropped).
 - Why not the log: agents read only the newest log lines, so a note for a ticket weeks away scrolls out of sight before anyone claims it (tropos lost 81 this way in three weeks). Attached to the ticket, it reaches exactly the agent that needs it, when it needs it.
 

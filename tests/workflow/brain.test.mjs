@@ -127,6 +127,8 @@ test("follow-ups added at once both land, show on claim for the ticket and its p
     brainAsync(b, "codex", "followup", "add", "p5", "phase note"),
   ]);
   assert.equal(brain(a, "claude", "followup", "add", "P6-01", "other note").status, 0);
+  // beat's read-modify-write of beats.json is unchanged from before follow-ups, so older copies keep them too.
+  assert.equal(brain(b, "codex", "beat", "P0-01", "still here").status, 0);
   const all = brain(a, "claude", "followup", "list").stdout;
   assert.deepEqual([...all.matchAll(/^F(\d+) /gm)].map((m) => m[1]).sort(), ["1", "2", "3"]);
 
@@ -145,7 +147,9 @@ test("follow-ups added at once both land, show on claim for the ticket and its p
 
   const n = claimed.match(/^F(\d+) P5-02/m)[1];
   assert.equal(brain(a, "claude", "followup", "close", `F${n}`, "fixed in #9").status, 0);
-  assert.doesNotMatch(brain(a, "claude", "followup", "list", "P5-02").stdout, /ticket note/);
+  const left = brain(a, "claude", "followup", "list", "P5-02").stdout;
+  assert.doesNotMatch(left, /ticket note/);
+  assert.match(left, /phase note/);
   assert.match(brainFile(a, "LOG.md"), /closed F\d+ P5-02 .*ticket note — fixed in #9/);
   assert.notEqual(brain(a, "claude", "followup", "close", n, "again").status, 0);
 });

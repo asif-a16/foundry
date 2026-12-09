@@ -78,7 +78,7 @@ const row = (t, id) => t.rows.find((r) => r.ticket.toUpperCase() === String(id).
 const needsMet = (t, r) => r.needs.split(/[,\s]+/).filter(Boolean).every((n) => t.rows.find((x) => x.ticket === n.toUpperCase())?.status === "done");
 
 // --- Commit to the brain branch with plumbing, retrying on races ------------------------------
-const FILES = ["TASKS.md", "LOG.md", "beats.json", "followups.json"];
+const FILES = ["TASKS.md", "LOG.md", "beats.json"];
 function commitBrain(message, mutate, { tries = 4, timeout = 20000, create = false } = {}) {
   const pipe = { stdio: ["pipe", "pipe", "pipe"] };
   for (let attempt = 1; attempt <= tries; attempt++) {
@@ -103,9 +103,17 @@ function commitBrain(message, mutate, { tries = 4, timeout = 20000, create = fal
   if (tries > 1) fail(`Could not push to ${BRAIN} after ${tries} attempts.`);
   return false;
 }
-const parseFollowups = (json) => (json.trim() ? JSON.parse(json) : { next: 1, open: [] });
+// Kept in beats.json, not a file of their own: older brain.mjs copies in other worktrees rewrite
+// only the files they know, but keep every key of beats.json.
+const followups = (beatsJson) => JSON.parse(beatsJson || "{}").followups || { next: 1, open: [] };
+const editFollowups = (message, fn) => commitBrain(message, (f) => {
+  const beats = JSON.parse(f["beats.json"] || "{}");
+  beats.followups = followups(f["beats.json"]);
+  fn(beats.followups, f);
+  f["beats.json"] = JSON.stringify(beats, null, 1);
+});
 const fmtFollowup = (f) => `F${f.n} ${f.target} · ${f.by} ${f.at} · ${f.text}`;
-const followupsFor = (id) => parseFollowups(read(`origin/${BRAIN}`, "followups.json")).open
+const followupsFor = (id) => followups(read(`origin/${BRAIN}`, "beats.json")).open
   .filter((f) => !id || f.target === id || f.target === id.split("-")[0]);
 const editBoard = (message, fn) => commitBrain(message, (f) => { const t = parse(f["TASKS.md"]); fn(t); f["TASKS.md"] = render(t); });
 
@@ -283,26 +291,23 @@ const commands = {
     const target = (arg || "").toUpperCase();
     if (sub === "add" && (ID.test(target) || PHASE.test(target)) && text) {
       let n;
-      commitBrain(`followup: ${target}`, (f) => {
-        const fu = parseFollowups(f["followups.json"]);
+      editFollowups(`followup: ${target}`, (fu) => {
         n = fu.next++;
         fu.open.push({ n, target, by: agent(), at: stamp(), text });
-        f["followups.json"] = JSON.stringify(fu, null, 1);
       });
       return console.log(`F${n} added for ${target}`);
     }
     if (sub === "list" && (!arg || ID.test(target) || PHASE.test(target))) {
-      fetchRef(BRAIN);
+      if (!fetchRef(BRAIN)) console.log("(offline, last fetched)");
       const open = followupsFor(target);
       return console.log(open.length ? open.map(fmtFollowup).join("\n") : "No open follow-ups.");
     }
     if (sub === "close" && /^F?\d+$/i.test(arg || "") && text) {
       const n = Number(arg.replace(/^F/i, ""));
-      commitBrain(`followup: close F${n}`, (f) => {
-        const fu = parseFollowups(f["followups.json"]), hit = fu.open.find((x) => x.n === n);
+      editFollowups(`followup: close F${n}`, (fu, f) => {
+        const hit = fu.open.find((x) => x.n === n);
         if (!hit) fail(`F${n} is not open.`);
         fu.open = fu.open.filter((x) => x !== hit);
-        f["followups.json"] = JSON.stringify(fu, null, 1);
         addLog(f, `closed ${fmtFollowup(hit)} — ${text}`);
       });
       return console.log(`F${n} closed.`);
