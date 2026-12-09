@@ -6,7 +6,7 @@
   "at": "2026-12-09T19:02:27.747Z"
  },
  "followups": {
-  "next": 2,
+  "next": 3,
   "open": [
    {
     "n": 1,
@@ -14,6 +14,13 @@
     "by": "claude",
     "at": "2026-12-09 19:02Z",
     "text": "Preserve beats.json followups key when pruning finished-ticket heartbeats (PR #3 review)."
+   },
+   {
+    "n": 2,
+    "target": "P1-03",
+    "by": "claude",
+    "at": "2026-12-09 19:02Z",
+    "text": "Document Antigravity hook timing in AGENTS.md; test that brain updates reach it before its next model call, including after tool use (PR #2 review)."
    }
   ]
  }
