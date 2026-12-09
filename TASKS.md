@@ -5,7 +5,7 @@ Status: todo · doing · blocked · review · done.
 
 | Ticket | Title | Needs | Owner | Status | Branch | PR | Question |
 |-|-|-|-|-|-|-|-|
-| P0-01 | Follow-ups attached to tickets |  | claude | review | claude/p0-01-ticket-follow-ups | 3 |  |
+| P0-01 | Follow-ups attached to tickets |  | claude | blocked | claude/p0-01-ticket-follow-ups | 3 | PR #3 has a PASS review; CI jobs not started (Actions billing/spending limit). Owner: fix billing or set LINUX_RUNNER/WINDOWS_RUNNER, re-run CI, then merge.sh 3 |
 | P0-02 | Compact board |  |  | todo |  |  |  |
 | P0-03 | Log archive and heartbeat cleanup | P0-01 |  | todo |  |  |  |
 | P1-01 | Split core and project layers |  |  | todo |  |  |  |
