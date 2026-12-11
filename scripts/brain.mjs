@@ -34,7 +34,7 @@ const STATUSES = ["todo", "doing", "blocked", "review", "done"];
 const ID = /^P\d+[a-z]?-\d+$/i;
 const PHASE = /^P\d+[a-z]?$/i;
 const SHARED = /^(AGENTS\.md|docs\/(VISION|ARCHITECTURE|ROADMAP)\.md|docs\/(decisions|research|tickets)\/)/;
-const STALE_MIN = 15, SHOW_NEXT = 3, AUTO_BEAT_MS = 5 * 60000, RETRY_MS = 60000;
+const STALE_MIN = 15, SHOW_NEXT = 3, LOG_KEEP = 100, AUTO_BEAT_MS = 5 * 60000, RETRY_MS = 60000;
 const HEAD = "| Ticket | Title | Needs | Owner | Status | Branch | PR | Question |";
 
 const fail = (msg) => { console.error(msg); process.exit(1); };
@@ -80,6 +80,36 @@ const claimable = (t, r) => (r.status || "todo") === "todo" && !r.owner && needs
 
 // --- Commit to the brain branch with plumbing, retrying on races ------------------------------
 const FILES = ["TASKS.md", "LOG.md", "beats.json"];
+const treeOf = (commit) => Object.fromEntries(tryGit(["ls-tree", commit]).split("\n").filter(Boolean)
+  .map((l) => { const [meta, name] = l.split("\t"); return [name, meta.split(" ")[2]]; }));
+const isArchive = (name) => /^LOG-\d{4}-\d{2}\.md$/.test(name);
+const prepend = (md, add) => {
+  const lines = md.split("\n");
+  const at = lines.findIndex((l) => l.startsWith("- "));
+  lines.splice(at < 0 ? lines.length : at, 0, ...add);
+  return lines.join("\n");
+};
+// Every write rewrites these files and git output is read into a fixed buffer, so they must not grow.
+function tidy(files, tree, parent) {
+  try {
+    const beats = JSON.parse(files["beats.json"] || "{}");
+    for (const r of parse(files["TASKS.md"]).rows) if (r.status === "done") delete beats[r.ticket];
+    files["beats.json"] = JSON.stringify(beats, null, 1);
+  } catch {}
+  const old = logLines(files["LOG.md"]).slice(LOG_KEEP);
+  if (!old.length) return;
+  const lines = files["LOG.md"].split("\n");
+  files["LOG.md"] = lines.slice(0, lines.findIndex((l) => l.startsWith("- ")) + LOG_KEEP).join("\n");
+  // Older brain.mjs copies write only their own files, dropping the archives: take them from before that commit.
+  if (!Object.keys(tree).some(isArchive)) {
+    const dropped = tryGit(["rev-list", "-1", parent, "--", "LOG-*.md"]);
+    if (dropped) for (const [name, sha] of Object.entries(treeOf(`${dropped}^`))) if (isArchive(name)) tree[name] = sha;
+  }
+  for (const [month, add] of Map.groupBy(old, (l) => l.slice(2, 9))) {
+    const name = `LOG-${month}.md`;
+    files[name] = prepend(tree[name] ? git(["cat-file", "blob", tree[name]]) : `# Log ${month}\n\nArchived from LOG.md, newest first.\n`, add);
+  }
+}
 function commitBrain(message, mutate, { tries = 4, timeout = 20000, create = false } = {}) {
   const pipe = { stdio: ["pipe", "pipe", "pipe"] };
   for (let attempt = 1; attempt <= tries; attempt++) {
@@ -88,8 +118,11 @@ function commitBrain(message, mutate, { tries = 4, timeout = 20000, create = fal
     if (!parent && !create) fail("No brain branch on origin. Run: node scripts/brain.mjs init");
     const files = Object.fromEntries(FILES.map((f) => [f, parent ? read(`origin/${BRAIN}`, f) : ""]));
     if (mutate(files) === false) return false;
-    const tree = sh("git", ["mktree"], { cwd: root, ...pipe, input: FILES.map((f) =>
-      `100644 blob ${sh("git", ["hash-object", "-w", "--stdin"], { cwd: root, ...pipe, input: files[f].replace(/\n*$/, "\n") })}\t${f}\n`).join("") });
+    const blobs = parent ? treeOf(parent) : {};
+    tidy(files, blobs, parent);
+    for (const [name, text] of Object.entries(files))
+      blobs[name] = sh("git", ["hash-object", "-w", "--stdin"], { cwd: root, ...pipe, input: text.replace(/\n*$/, "\n") });
+    const tree = sh("git", ["mktree"], { cwd: root, ...pipe, input: Object.entries(blobs).map(([name, sha]) => `100644 blob ${sha}\t${name}\n`).join("") });
     if (parent && tree === git(["rev-parse", `${parent}^{tree}`])) return true;
     const commit = git(["commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", message]);
     try { git(["push", "--quiet", "origin", `${commit}:refs/heads/${BRAIN}`], { timeout }); fetchRef(BRAIN, timeout); return true; }
@@ -125,12 +158,7 @@ const writeState = (s) => { try { writeFileSync(stateFile, JSON.stringify(s)); }
 
 const minsAgo = (iso) => Math.round((Date.now() - new Date(iso).getTime()) / 60000);
 const stamp = () => new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
-const addLog = (f, text) => {
-  const lines = (f["LOG.md"] || "# Log\n").split("\n");
-  const at = lines.findIndex((l) => l.startsWith("- "));
-  lines.splice(at < 0 ? lines.length : at, 0, `- ${stamp()} · ${agent()}@${branch() || "?"} · ${text}`);
-  f["LOG.md"] = lines.join("\n");
-};
+const addLog = (f, text) => { f["LOG.md"] = prepend(f["LOG.md"] || "# Log\n", [`- ${stamp()} · ${agent()}@${branch() || "?"} · ${text}`]); };
 const logLines = (md) => md.split("\n").filter((l) => l.startsWith("- "));
 const mergedPr = (b) => {
   try {

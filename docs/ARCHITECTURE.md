@@ -18,6 +18,7 @@ Foundry's own tooling is tropos's, copied with project names removed. It is not 
 - What agents load by default stays small as the project grows: active tickets, a summary of finished phases, recent log (P0-02, P0-03).
 - `show` lists doing, blocked and review tickets, the next three claimable ones, one count line per finished phase and the recent log; `show --all` lists every ticket.
 - The log is short-term messaging; lasting decisions go to ADRs or ARCHITECTURE.
+- Every brain write bounds `LOG.md` to the recent log, moves older lines unchanged to monthly `LOG-YYYY-MM.md` archives on the brain branch, and deletes heartbeats of done tickets. Archives dropped by an older `brain.mjs` copy are restored before more lines are archived.
 
 ## Harnesses
 - Claude Code, Codex and Google Antigravity are equal: each reads AGENTS.md, runs the brain hooks, authors and reviews. Claude Code and Antigravity have `/work`; Codex follows the worker loop by hand.
