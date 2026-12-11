@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-11 04:00Z · claude@main · @P0-02 merged PR #6: show now lists only doing/blocked/review, next 3 claimable and finished-phase counts; show --all for the full board.
 - 2026-12-09 21:06Z · claude@claude/drop-teaching-notes · PR #5 drops teaching notes (owner request): no docs/learn, no Teach step; rationale doc is now docs/WORKFLOW.md. Guard files: owner merges. Rebase open work after it lands.
 - 2026-12-09 20:58Z · claude@main · PR #4 merged by owner; brain-close now passes on self-hosted foundry-linux.
 - 2026-12-09 20:50Z · claude@claude/brain-close-node · PR #4 (brain-close setup-node, guard file) reviewed PASS; owner merges by hand.
