@@ -4,7 +4,7 @@ Decisions only; detail lives in tickets and code.
 
 ## Two layers
 - **Core:** tooling and rules identical in every repo: brain, worktrees, cross-review, merge gate, guard overlay, hooks, `/work`, the generic part of AGENTS.md, ticket and ADR templates, `docs/WORKFLOW.md`.
-- **Project layer:** everything that differs per project: invariants, stack, what `check.sh` runs, foundation paths for review, review checklist additions, guard entries, CI setup, VISION, ARCHITECTURE, ROADMAP, tickets.
+- **Project layer:** everything that differs per project, starting as foundry's defaults: invariants, stack, what `check.sh` runs, foundation paths for review, review checklist additions, guard entries, CI setup, VISION, ARCHITECTURE, ROADMAP, tickets.
 - Core files read project values from the project layer; they are never edited per project.
 - Each generated repo records the core version it carries.
 
@@ -17,6 +17,7 @@ Foundry's own tooling is tropos's, copied with project names removed. It is not 
 - Follow-ups target a ticket or a phase, are printed by `claim` for the ticket and its phase, and stay open until closed with a reason, which goes to the log. They live in `beats.json` under `followups`, because older `brain.mjs` copies rewrite only the files they know.
 - What agents load by default stays small as the project grows: active tickets, a summary of finished phases, recent log (P0-02, P0-03).
 - `show` lists doing, blocked and review tickets, the next three claimable ones, one count line per finished phase and the recent log; `show --all` lists every ticket.
+- `sync` makes board rows follow the ticket specs on main: it adds new ones, updates unstarted ones, and removes unstarted, unowned rows whose spec was deleted. Started tickets and reserved fix rows stay.
 - The log is short-term messaging; lasting decisions go to ADRs or ARCHITECTURE.
 - Every brain write bounds `LOG.md` to the recent log, moves older lines unchanged to monthly `LOG-YYYY-MM.md` archives on the brain branch, and deletes heartbeats of done tickets. Archives dropped by an older `brain.mjs` copy are restored before more lines are archived.
 
@@ -31,9 +32,9 @@ Foundry's own tooling is tropos's, copied with project names removed. It is not 
 - `check-base` runs the gate with the base revision's guard files, so a PR cannot weaken its own check.
 
 ## Generation
-- A Claude Code command in foundry runs an interview, writes a project spec, and generates the repo from core plus a stack template plus the spec.
-- Stacks are templates for the empty project, its checks and CI. Rust first.
-- Generation ends with the repo pushed, the brain initialised and synced, and CI green.
+- A foundry command creates a repo from a name and a description: core, the default project layer and the starter tickets. Foundry holds no stack templates.
+- The starter tickets specialise the repo: planning with the owner, then the stack's empty project, checks and CI in the project layer.
+- Creation ends with the repo pushed, the brain initialised and synced, and CI green.
 
 ## Upgrade
 - An `upgrade` command in a generated repo replaces core files with a newer foundry version, as a normal PR through the normal gates.

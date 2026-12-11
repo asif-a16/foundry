@@ -2,7 +2,7 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -23,6 +23,7 @@ const brainAsync = (cwd, agent, ...args) => new Promise((done) => {
 const brainFile = (cwd, f) => { git(cwd, "fetch", "--quiet", "origin", "+refs/heads/brain:refs/remotes/origin/brain"); return git(cwd, "show", `origin/brain:${f}`); };
 const board = (cwd) => brainFile(cwd, "TASKS.md");
 const logLines = (md) => md.split("\n").filter((l) => l.startsWith("- "));
+const writeSpec = (cwd, id) => writeFileSync(join(cwd, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
 const rowOf = (cwd, id) => board(cwd).split("\n").find((l) => l.startsWith(`| ${id} `)) || "";
 
 function clone(name) {
@@ -162,7 +163,7 @@ test("show hides finished and far-off tickets; show --all keeps the full board",
   const d = clone("d");
   mkdirSync(join(d, "docs/tickets"), { recursive: true });
   for (const id of ["P7-01", "P7-02", "P8-01", "P8-02", "P8-03", "P8-04", "P9-01", "P9-02"])
-    writeFileSync(join(d, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
+    writeSpec(d, id);
   git(d, "add", "-A");
   git(d, "commit", "--quiet", "-m", "specs");
   git(d, "push", "--quiet", "origin", "HEAD:main");
@@ -236,4 +237,54 @@ test("old log lines move to monthly archives, none lost, never reported as new, 
   assert.deepEqual(logLines(brainFile(a, "LOG-2026-10.md")), filler.slice(-5));
   assert.equal(brain(a, "claude", "log", "new line").status, 0);
   assert.equal(logLines(brainFile(a, "LOG-2026-11.md")).length, nov.length + 1);
+});
+
+test("sync drops unstarted rows whose spec was deleted, and keeps the rest", () => {
+  const f = clone("f");
+  for (const id of ["P4-01", "P4-02"]) writeSpec(f, id);
+  git(f, "add", "-A");
+  git(f, "commit", "--quiet", "-m", "specs");
+  git(f, "push", "--quiet", "origin", "HEAD:main");
+  assert.equal(brain(a, "claude", "sync").status, 0);
+  git(f, "rm", "--quiet", "docs/tickets/P4-01-x.md");
+  git(f, "commit", "--quiet", "-m", "drop P4-01");
+  git(f, "push", "--quiet", "origin", "HEAD:main");
+  assert.match(brain(a, "claude", "sync").stdout, /P4-01 \(removed\)/);
+  const rows = board(a);
+  assert.doesNotMatch(rows, /\| P4-01 /);
+  assert.match(rows, /\| P4-02 /);
+  assert.match(rows, /\| Fix two \|.*\| todo \|/);
+  assert.match(rows, /\| P0-02 \| Second thing/);
+});
+
+test("a sync that retries after another sync landed keeps the newer row", () => {
+  // Between this sync's first fetch and its push, another sync adds P4-03 to main and the board; the push is refused.
+  const g = clone("g");
+  writeSpec(g, "P4-04");
+  git(g, "add", "-A");
+  git(g, "commit", "--quiet", "-m", "spec this sync sees");
+  git(g, "push", "--quiet", "origin", "HEAD:main");
+  writeSpec(g, "P4-03");
+  git(g, "add", "-A");
+  git(g, "commit", "--quiet", "-m", "spec the other sync sees");
+  git(g, "push", "--quiet", "origin", "HEAD:refs/race/main");
+  git(g, "fetch", "--quiet", "origin", "brain");
+  git(g, "checkout", "--quiet", "-b", "race", "FETCH_HEAD");
+  writeFileSync(join(g, "TASKS.md"), brainFile(g, "TASKS.md").replace(/\n*$/, "\n| P4-03 | Title P4-03 |  |  | todo |  |  |  |\n"));
+  git(g, "commit", "--quiet", "-am", "other sync");
+  git(g, "push", "--quiet", "origin", "HEAD:refs/race/brain");
+  const hook = join(origin, "hooks", "pre-receive");
+  writeFileSync(hook, `#!/bin/sh
+git rev-parse --verify --quiet refs/race/main >/dev/null || exit 0
+for b in main brain; do env -u GIT_QUARANTINE_PATH git update-ref refs/heads/$b refs/race/$b && env -u GIT_QUARANTINE_PATH git update-ref -d refs/race/$b; done
+echo "rejected: raced" >&2
+exit 1
+`);
+  chmodSync(hook, 0o755);
+  try {
+    assert.equal(brain(a, "claude", "sync").status, 0);
+    assert.ok(!existsSync(join(origin, "refs", "race", "main")));
+    assert.match(board(a), /\| P4-03 \| Title P4-03/);
+    assert.match(board(a), /\| P4-04 \| Title P4-04/);
+  } finally { writeFileSync(hook, "#!/bin/sh\nexit 0\n"); }
 });
