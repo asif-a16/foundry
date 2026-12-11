@@ -25,6 +25,7 @@
     "scripts/worktree.mjs",
     "scripts/xreview.sh",
     "tests/workflow/brain.test.mjs",
+    "tests/workflow/check.test.sh",
     "tests/workflow/codex-hooks.test.mjs",
     "tests/workflow/core.test.mjs",
     "tests/workflow/merge.test.sh",

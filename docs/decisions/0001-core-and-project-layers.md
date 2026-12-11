@@ -19,3 +19,4 @@
 - Upgrade (P1-02) copies `foundry.json`'s `core` files and AGENTS.md's core part, and nothing else.
 - Generation (P2) writes the default project layer: `project` files, AGENTS.md's project part, the plan docs.
 - Core files may grow new project hooks only through foundry, each listed in `project`.
+- A test of a guarded script is itself a guard file, so check-base runs both from the same revision.

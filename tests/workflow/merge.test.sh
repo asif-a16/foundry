@@ -25,7 +25,7 @@ mkdir scripts
 cp "$here/scripts/merge.sh" "$here/scripts/guard.sh" scripts/
 cp "$here/guard.toml" .
 mkdir project fx; printf '[guard]\nfiles = ["fx/gate.sh"]\n' > project/guard.toml; echo x > fx/gate.sh
-echo x > scripts/check.sh; echo x > project/check.sh; echo x > file.txt
+echo x > scripts/check.sh; echo x > project/check.sh; mkdir project/ci; echo x > project/ci/action.yml; echo x > file.txt
 g add -A && g commit -qm main && g push -q origin HEAD:main
 
 branch() { # name, command that edits the tree
@@ -66,12 +66,12 @@ g checkout -q feature
 g checkout -q -B evil origin/main
 sed -i '/"scripts\/check.sh",/d' guard.toml
 printf '[extra]\nallow = []\n' >> guard.toml
-printf '[guard]\nfiles = []\n' > project/guard.toml; echo evil > fx/gate.sh; echo evil > project/check.sh
+printf '[guard]\nfiles = []\n' > project/guard.toml; echo evil > fx/gate.sh; echo evil > project/check.sh; echo evil > project/ci/action.yml
 echo evil > scripts/check.sh && mkdir -p .githooks && echo evil > .githooks/x && echo y > file.txt
 g add -A && g commit -qm evil
 bash scripts/guard.sh overlay origin/main evil
 if grep -q '"scripts/check.sh"' guard.toml && ! grep -q extra guard.toml && [ "$(cat scripts/check.sh)" = x ] && [ ! -e .githooks ] && [ "$(cat file.txt)" = y ] \
-   && grep -q fx/gate.sh project/guard.toml && [ "$(cat fx/gate.sh)" = x ] && [ "$(cat project/check.sh)" = x ]; then
+   && grep -q fx/gate.sh project/guard.toml && [ "$(cat fx/gate.sh)" = x ] && [ "$(cat project/check.sh)" = x ] && [ "$(cat project/ci/action.yml)" = x ]; then
   echo "ok   overlay keeps PR files, restores guards"
 else echo "FAIL overlay"; fails=1; fi
 exit $fails

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -64,24 +64,6 @@ test("a core file edited to name a project path fails; unnamed project files pas
   });
   try {
     assert.deepEqual(projectPathsNamed(dir), ["scripts/a.sh: fx-tool/", "scripts/a.sh: fx-tool/build.sh", "scripts/a.sh: fx/", "scripts/a.sh: fx/app.py"]);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test("check.sh fails when the project's check fails", () => {
-  const dir = fixture({
-    "scripts/a.mjs": "",
-    "tests/workflow/a.test.mjs": "",
-    "tests/workflow/a.test.sh": "",
-    ".githooks/pre-push": "",
-    "project/check.sh": "exit 3\n",
-  });
-  try {
-    copyFileSync(join(ROOT, "scripts/check.sh"), join(dir, "scripts/check.sh"));
-    const r = spawnSync("bash", ["scripts/check.sh"], { cwd: dir, encoding: "utf8" });
-    assert.equal(r.status, 3);
-    assert.doesNotMatch(r.stdout, /check passed/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
