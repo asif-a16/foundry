@@ -2,7 +2,7 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -160,7 +160,7 @@ test("follow-ups added at once both land, show on claim for the ticket and its p
 test("show hides finished and far-off tickets; show --all keeps the full board", () => {
   const d = clone("d");
   mkdirSync(join(d, "docs/tickets"), { recursive: true });
-  for (const id of ["P7-01", "P7-02", "P8-01", "P8-02", "P8-03", "P8-04"])
+  for (const id of ["P7-01", "P7-02", "P8-01", "P8-02", "P8-03", "P8-04", "P9-01", "P9-02"])
     writeFileSync(join(d, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
   git(d, "add", "-A");
   git(d, "commit", "--quiet", "-m", "specs");
@@ -168,17 +168,27 @@ test("show hides finished and far-off tickets; show --all keeps the full board",
   assert.equal(brain(a, "claude", "sync").status, 0);
   brain(a, "claude", "set", "P7-01", "done");
   brain(a, "claude", "set", "P7-02", "done");
+  brain(a, "claude", "set", "P9-01", "done");
+  brain(a, "claude", "set", "P9-02", "review");
+  git(d, "fetch", "--quiet", "origin", "brain");
+  git(d, "checkout", "--quiet", "-b", "aged", "FETCH_HEAD");
+  const beats = JSON.parse(readFileSync(join(d, "beats.json"), "utf8"));
+  beats["P5-02"].at = new Date(Date.now() - 3600000).toISOString();
+  writeFileSync(join(d, "beats.json"), JSON.stringify(beats));
+  git(d, "commit", "--quiet", "-am", "age beat");
+  git(d, "push", "--quiet", "origin", "HEAD:brain");
 
   const out = brain(a, "claude", "show").stdout;
   assert.match(out, /^P7 +done +all 2 tickets$/m);
   assert.doesNotMatch(out, /P7-0/);
   assert.match(out, /^P0-02 +blocked .*\n +Q: waiting on P0-0\d/m);
-  assert.match(out, /^P5-02 +doing .*\n +beat \d+m ago/m);
+  assert.match(out, /^P5-02 +doing .*\n +STALE beat 60m ago/m);
+  assert.match(out, /^P9-02 +review/m);
+  assert.doesNotMatch(out, /P9-01|^P9 /m);
   assert.match(out, /P8-01.*\n.*P8-02.*\n.*P8-03/);
   assert.doesNotMatch(out, /P8-04/);
   assert.match(out, /hidden: show --all/);
 
-  // --all is the board as `show` printed it before this change.
   const old = join(tmp, "show-before-compact.mjs");
   writeFileSync(old, git(".", "show", "ae19d99:scripts/brain.mjs"));
   const minutes = (s) => s.replace(/\d+m ago/g, "Nm ago");
