@@ -7,7 +7,7 @@ Status: todo · doing · blocked · review · done.
 |-|-|-|-|-|-|-|-|
 | P0-01 | Follow-ups attached to tickets |  | claude | done | claude/p0-01-ticket-follow-ups | 3 |  |
 | P0-02 | Compact board |  | claude | done | claude/p0-02-compact-board | 6 |  |
-| P0-03 | Log archive and heartbeat cleanup | P0-01 | claude | doing | claude/p0-03-log-archive |  |  |
+| P0-03 | Log archive and heartbeat cleanup | P0-01 | claude | review | claude/p0-03-log-archive | 7 |  |
 | P1-01 | Split core and project layers |  |  | todo |  |  |  |
 | P1-02 | Upgrade command | P1-01 |  | todo |  |  |  |
 | P2-01 | Interview and project spec | P1-01 |  | todo |  |  |  |
