@@ -22,6 +22,7 @@ const brainAsync = (cwd, agent, ...args) => new Promise((done) => {
 });
 const brainFile = (cwd, f) => { git(cwd, "fetch", "--quiet", "origin", "+refs/heads/brain:refs/remotes/origin/brain"); return git(cwd, "show", `origin/brain:${f}`); };
 const board = (cwd) => brainFile(cwd, "TASKS.md");
+const logLines = (md) => md.split("\n").filter((l) => l.startsWith("- "));
 const rowOf = (cwd, id) => board(cwd).split("\n").find((l) => l.startsWith(`| ${id} `)) || "";
 
 function clone(name) {
@@ -194,4 +195,45 @@ test("show hides finished and far-off tickets; show --all keeps the full board",
   const minutes = (s) => s.replace(/\d+m ago/g, "Nm ago");
   const before = spawnSync(process.execPath, [old, "show"], { cwd: a, env: envFor("claude"), encoding: "utf8" }).stdout;
   assert.equal(minutes(brain(a, "claude", "show", "--all").stdout), minutes(before));
+});
+
+test("a done ticket loses its heartbeat and follow-ups stay", () => {
+  assert.ok(JSON.parse(brainFile(a, "beats.json"))["P5-02"]);
+  assert.equal(brain(a, "claude", "set", "P5-02", "done").status, 0);
+  brain(a, "claude", "beat", "P5-02", "late beat");
+  const beats = JSON.parse(brainFile(a, "beats.json"));
+  assert.equal(beats["P5-02"], undefined);
+  assert.ok(beats.followups.open.length);
+});
+
+test("old log lines move to monthly archives, none lost, never reported as new, restored if dropped", () => {
+  const e = clone("e");
+  git(e, "fetch", "--quiet", "origin", "brain");
+  git(e, "checkout", "--quiet", "-b", "long-log", "FETCH_HEAD");
+  const kept = logLines(brainFile(e, "LOG.md"));
+  const filler = Array.from({ length: 110 }, (_, i) => `- 2026-${i < 5 ? "10" : "11"}-01 00:${String(i).padStart(2, "0")}Z · x@y · filler ${i}`).reverse();
+  writeFileSync(join(e, "LOG.md"), `# Log\n\n${[...kept, ...filler].join("\n")}\n`);
+  git(e, "commit", "--quiet", "-am", "long log");
+  git(e, "push", "--quiet", "origin", "HEAD:brain");
+  brain(b, "codex", "watch", "--force");
+
+  assert.equal(brain(a, "claude", "log", "trigger").status, 0);
+  const log = logLines(brainFile(a, "LOG.md"));
+  assert.equal(log.length, 100);
+  assert.match(log[0], /trigger/);
+  const oct = logLines(brainFile(a, "LOG-2026-10.md")), nov = logLines(brainFile(a, "LOG-2026-11.md"));
+  assert.deepEqual(oct, filler.slice(-5));
+  assert.deepEqual([...log, ...nov, ...oct], [log[0], ...kept, ...filler]);
+  const out = brain(b, "codex", "watch", "--force").stdout;
+  assert.match(out, /trigger/);
+  assert.doesNotMatch(out, /filler/);
+
+  const old = join(tmp, "old-brain.mjs");
+  assert.equal(spawnSync(process.execPath, [old, "beat", "P0-01", "old writer"], { cwd: b, env: envFor("codex") }).status, 0);
+  assert.throws(() => brainFile(a, "LOG-2026-10.md"));
+  assert.equal(logLines(brainFile(a, "LOG.md")).length, 100);
+  assert.equal(brain(a, "claude", "beat", "P0-01", "new writer").status, 0);
+  assert.deepEqual(logLines(brainFile(a, "LOG-2026-10.md")), filler.slice(-5));
+  assert.equal(brain(a, "claude", "log", "new line").status, 0);
+  assert.equal(logLines(brainFile(a, "LOG-2026-11.md")).length, nov.length + 1);
 });
