@@ -1,6 +1,6 @@
-# P2-01: New project from the template
+# P2-02: New project from the template
 
-**Depends on:** P1-01 · **Phase goal:** from a name and a description to a private repo on the default template
+**Depends on:** P2-01 · **Phase goal:** from a name and a description to a private repo on the default template
 
 Status lives on the `brain` branch (`node scripts/brain.mjs show`), not here.
 
@@ -14,7 +14,7 @@ This is foundry's output. Foundry knows no stacks; the new repo specialises its 
 VISION, P1-01 ADR (core file list, project-layer format, version stamp), AGENTS.md invariants.
 
 ## Interfaces
-- Consumes: the core and the default project layer (P1-01); the starter tickets (P2-02).
+- Consumes: the core and the default project layer (P1-01); the starter tickets (P2-01).
 - Produces: the new-project command; what it prints at the end (repo URL, owner actions left).
 
 ## Acceptance criteria

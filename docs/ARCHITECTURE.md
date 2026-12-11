@@ -17,6 +17,7 @@ Foundry's own tooling is tropos's, copied with project names removed. It is not 
 - Follow-ups target a ticket or a phase, are printed by `claim` for the ticket and its phase, and stay open until closed with a reason, which goes to the log. They live in `beats.json` under `followups`, because older `brain.mjs` copies rewrite only the files they know.
 - What agents load by default stays small as the project grows: active tickets, a summary of finished phases, recent log (P0-02, P0-03).
 - `show` lists doing, blocked and review tickets, the next three claimable ones, one count line per finished phase and the recent log; `show --all` lists every ticket.
+- `sync` makes board rows follow the ticket specs on main: it adds new ones, updates unstarted ones, and removes unstarted, unowned rows whose spec was deleted. Started tickets and reserved fix rows stay.
 - The log is short-term messaging; lasting decisions go to ADRs or ARCHITECTURE.
 - Every brain write bounds `LOG.md` to the recent log, moves older lines unchanged to monthly `LOG-YYYY-MM.md` archives on the brain branch, and deletes heartbeats of done tickets. Archives dropped by an older `brain.mjs` copy are restored before more lines are archived.
 

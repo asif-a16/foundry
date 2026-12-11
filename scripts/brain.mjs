@@ -203,11 +203,14 @@ const commands = {
   },
 
   sync() {
-    fetchRef("main");
-    const specs = tryGit(["ls-tree", "--name-only", "origin/main", "docs/tickets/"]).split("\n")
-      .map((p) => ({ p, id: (p.match(/\/(P\d+[a-z]?-\d+)-/i) || [])[1]?.toUpperCase() })).filter((x) => x.id);
-    const added = [];
+    let added;
     editBoard("chore: sync tickets", (t) => {
+      // Per attempt and after the brain fetch: main is then at least as new as the one any row on the board came from,
+      // so a row is never dropped for a spec this view of main has not seen yet.
+      if (!fetchRef("main")) fail("Cannot fetch main; sync needs it to tell deleted specs from unseen ones.");
+      const specs = git(["ls-tree", "--name-only", "origin/main", "docs/tickets/"]).split("\n")
+        .map((p) => ({ p, id: (p.match(/\/(P\d+[a-z]?-\d+)-/i) || [])[1]?.toUpperCase() })).filter((x) => x.id);
+      added = [];
       for (const { p, id } of specs) {
         const md = read("origin/main", p);
         const title = (md.match(/^#\s*[^:]+:\s*(.+)$/m) || [])[1] || id;

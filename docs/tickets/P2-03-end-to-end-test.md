@@ -11,7 +11,7 @@ Foundry's `check.sh` creates a project in local-only mode and runs the new repo'
 A core or template change that breaks new repos must fail in foundry, before any project upgrades to it.
 
 ## Context
-P2-01 local-only mode.
+P2-02 local-only mode.
 
 ## Interfaces
 - Consumes: the new-project command.

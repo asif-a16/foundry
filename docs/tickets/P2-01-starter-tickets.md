@@ -1,6 +1,6 @@
-# P2-02: Starter phase 0 tickets
+# P2-01: Starter phase 0 tickets
 
-**Depends on:** P2-01 · **Phase goal:** from a name and a description to a private repo on the default template
+**Depends on:** P1-01 · **Phase goal:** from a name and a description to a private repo on the default template
 
 Status lives on the `brain` branch (`node scripts/brain.mjs show`), not here.
 
@@ -14,7 +14,7 @@ Decisions about the project are made in the project, by its agents and owner, th
 VISION, ARCHITECTURE §Two layers, `docs/tickets/_TEMPLATE.md`.
 
 ## Interfaces
-- Produces: the starter ticket specs P2-01 writes into every new repo.
+- Produces: the starter ticket specs P2-02 writes into every new repo.
 
 ## Acceptance criteria
 - [ ] A planning ticket: the agent asks the owner until the decisions that shape the project are pinned down, with a recommended answer for each question, then writes VISION, ARCHITECTURE, ROADMAP, the project's invariants in AGENTS.md and the next phase's ticket specs.

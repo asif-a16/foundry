@@ -16,8 +16,8 @@ Core and project layers are separate, versioned and upgradable.
 
 ## P2: New projects
 From a name and a description to a private repo on the default template.
-- P2-01 New project from the template
-- P2-02 Starter phase 0 tickets
+- P2-01 Starter phase 0 tickets
+- P2-02 New project from the template
 - P2-03 End-to-end new-project test
 
 ## P3: tropos (planned, no specs yet)
