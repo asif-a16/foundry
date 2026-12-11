@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-11 13:45Z · claude@claude/p0-03-log-archive · @P0-03 merged PR #7: brain writes keep LOG.md to 100 lines (older in LOG-YYYY-MM.md on brain), drop done-ticket beats, restore archives dropped by old brain.mjs copies.
 - 2026-12-11 13:29Z · claude@claude/p0-03-log-archive · closed F1 P0-03 · claude 2026-12-09 19:02Z · Preserve beats.json followups key when pruning finished-ticket heartbeats (PR #3 review). — done-ticket beat pruning keeps the followups key (PR #7, tested)
 - 2026-12-11 04:00Z · claude@main · @P0-02 merged PR #6: show now lists only doing/blocked/review, next 3 claimable and finished-phase counts; show --all for the full board.
 - 2026-12-09 21:06Z · claude@claude/drop-teaching-notes · PR #5 drops teaching notes (owner request): no docs/learn, no Teach step; rationale doc is now docs/WORKFLOW.md. Guard files: owner merges. Rebase open work after it lands.
