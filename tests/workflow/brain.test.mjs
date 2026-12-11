@@ -237,3 +237,21 @@ test("old log lines move to monthly archives, none lost, never reported as new, 
   assert.equal(brain(a, "claude", "log", "new line").status, 0);
   assert.equal(logLines(brainFile(a, "LOG-2026-11.md")).length, nov.length + 1);
 });
+
+test("sync drops unstarted rows whose spec was deleted, and keeps the rest", () => {
+  const f = clone("f");
+  for (const id of ["P4-01", "P4-02"]) writeFileSync(join(f, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
+  git(f, "add", "-A");
+  git(f, "commit", "--quiet", "-m", "specs");
+  git(f, "push", "--quiet", "origin", "HEAD:main");
+  assert.equal(brain(a, "claude", "sync").status, 0);
+  git(f, "rm", "--quiet", "docs/tickets/P4-01-x.md");
+  git(f, "commit", "--quiet", "-m", "drop P4-01");
+  git(f, "push", "--quiet", "origin", "HEAD:main");
+  assert.match(brain(a, "claude", "sync").stdout, /P4-01 \(removed\)/);
+  const rows = board(a);
+  assert.doesNotMatch(rows, /\| P4-01 /);
+  assert.match(rows, /\| P4-02 /);
+  assert.match(rows, /\| Fix two \|.*\| todo \|/);
+  assert.match(rows, /\| P0-02 \| Second thing/);
+});

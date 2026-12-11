@@ -12,7 +12,7 @@
 //   node scripts/brain.mjs followup add <id|phase> "<text>"   note for whoever claims that ticket or phase
 //   node scripts/brain.mjs followup list [<id|phase>]         open follow-ups
 //   node scripts/brain.mjs followup close <n> "<reason>"      fixed, ticket created or dropped
-//   node scripts/brain.mjs sync                       board rows from docs/tickets/*.md on origin/main
+//   node scripts/brain.mjs sync                       board rows from docs/tickets/*.md on origin/main; drops unstarted rows whose spec is gone
 //   node scripts/brain.mjs fix <id> "<title>"         reserve a fix ticket in <id>'s phase; <id> waits on it
 //   node scripts/brain.mjs watch [--force]            new log lines, shared-doc changes, PR conflicts
 //   node scripts/brain.mjs close-merged               review tickets whose PR merged -> done
@@ -217,6 +217,13 @@ const commands = {
         if (r) { if (r.status === "todo" && (r.title !== title || r.needs !== needs)) { Object.assign(r, { title, needs }); added.push(`${id} (updated)`); } }
         else { t.rows.push({ ticket: id, title, needs, status: "todo" }); added.push(id); }
       }
+      // A spec deleted before anyone started it was dropped from the plan. Fix rows have an owner and no spec yet.
+      const ids = new Set(specs.map((x) => x.id));
+      t.rows = t.rows.filter((x) => {
+        const keep = ids.has(x.ticket) || x.owner || x.status !== "todo";
+        if (!keep) added.push(`${x.ticket} (removed)`);
+        return keep;
+      });
     });
     console.log(added.length ? `Synced ${added.join(", ")}` : "Board matches the specs on main.");
   },
