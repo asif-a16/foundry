@@ -231,7 +231,8 @@ test("old log lines move to monthly archives, none lost, never reported as new, 
   const old = join(tmp, "old-brain.mjs");
   assert.equal(spawnSync(process.execPath, [old, "log", "old writer"], { cwd: b, env: envFor("codex") }).status, 0);
   assert.throws(() => brainFile(a, "LOG-2026-10.md"));
-  assert.equal(brain(a, "claude", "log", "new writer").status, 0);
+  assert.equal(brain(a, "claude", "beat", "P0-01", "new writer").status, 0);
   assert.deepEqual(logLines(brainFile(a, "LOG-2026-10.md")), filler.slice(-5));
+  assert.equal(brain(a, "claude", "log", "new line").status, 0);
   assert.equal(logLines(brainFile(a, "LOG-2026-11.md")).length, nov.length + 2);
 });
