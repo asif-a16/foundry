@@ -40,7 +40,7 @@ mkdir docs; echo one > docs/x.md; echo check > docs/y.md; git add .; commit -m o
 # c2 edits x and reverts y to its base (absent): the revert must still show in the delta.
 echo two >> docs/x.md; git rm -q docs/y.md; commit -am two; c2="$(git rev-parse HEAD)"
 # Effort fixtures: c3 adds a little non-foundation code, c4 adds 600 lines, c5 one line of AGENTS.md.
-mkdir src; echo "fn main() {}" > src/a.rs; git add .; commit -m c3; c3="$(git rev-parse HEAD)"
+mkdir fx; echo "fn main() {}" > fx/a.rs; git add .; commit -m c3; c3="$(git rev-parse HEAD)"
 seq 600 > docs/big.md; git add .; commit -m c4; c4="$(git rev-parse HEAD)"
 echo rule > AGENTS.md; git add .; commit -m c5; c5="$(git rev-parse HEAD)"
 mkdir -p scripts; echo "# tool" > scripts/x.sh; git add .; commit -m c7; c7="$(git rev-parse HEAD)"
@@ -55,7 +55,7 @@ check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=1; fi; }
 mode() { env PATH="$bin:$PATH" FAKE_FILES="$1" bash "$root/scripts/xreview.sh" --mode 5 2>&1; }
 check "docs only"     '[ "$(mode "docs/VISION.md\nAGENTS.md")" = docs ]'
 check "script change" '[ "$(mode "docs/VISION.md\nscripts/xreview.sh")" = code ]'
-check "code change"   '[ "$(mode "src/lib.rs")" = code ]'
+check "code change"   '[ "$(mode "fx/lib.rs")" = code ]'
 
 cap="$bin/prompt"; posted="$bin/posted"
 review() { # prior PR comment, extra env...
@@ -141,11 +141,14 @@ check "XREVIEW_EFFORT overrides" '[ "$(effort)" = xhigh ]'
 rm -f "$bin/args"; review "" FAKE_HEAD="$c2" XREVIEW_EFFORT=max
 check "invalid XREVIEW_EFFORT is rejected" '[ ! -e "$bin/args" ]'
 
-# A project's review.sh, beside the xreview.sh copy that runs, adds foundation paths and checklist lines.
 mkdir -p "$bin/core/scripts" "$bin/core/project"; cp "$root/scripts/xreview.sh" "$bin/core/scripts/"
-printf "PROJECT_RISKY='^src/'\nPROJECT_CHECKLIST='Project rule: no globals.'\n" > "$bin/core/project/review.sh"
+printf "PROJECT_RISKY='^fx/'\nPROJECT_CHECKLIST='Project rule: no globals.'\n" > "$bin/core/project/review.sh"
 rm -f "$state"; XR="$bin/core/scripts/xreview.sh" review "" FAKE_HEAD="$c3"
 check "project review.sh: its foundation path is high, its checklist is in the prompt" '[ "$(effort)" = high ] && grep -q "^Project rule: no globals.$" "$cap"'
+git checkout -q -b claude/project "$base" || fails=1
+mkdir -p project; echo "# tools" > project/setup.sh; git add .; commit -m c10; c10="$(git rev-parse HEAD)"
+rm -f "$state"; review "" FAKE_HEAD="$c10"
+check "project/ change: security checklist and high effort" '[ "$(effort)" = high ] && grep -q "^Scripts, hooks or CI changed" "$cap"'
 
 [ $fails = 0 ] || cat "$bin/err"
 exit $fails
