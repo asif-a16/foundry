@@ -24,5 +24,11 @@
     "text": "PR #8 review P2: brain fix allocates from current specs and rows, so a deleted top ticket id can be reused and inherit its open follow-ups; keep retired ids reserved."
    }
   ]
+ },
+ "P1-01": {
+  "agent": "claude",
+  "branch": "claude/p1-01-core-project-split",
+  "text": "claimed",
+  "at": "2026-12-11T16:45:45.358Z"
  }
 }
