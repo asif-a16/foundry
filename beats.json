@@ -3,13 +3,6 @@
   "next": 3,
   "open": [
    {
-    "n": 1,
-    "target": "P0-03",
-    "by": "claude",
-    "at": "2026-12-09 19:02Z",
-    "text": "Preserve beats.json followups key when pruning finished-ticket heartbeats (PR #3 review)."
-   },
-   {
     "n": 2,
     "target": "P1-03",
     "by": "claude",
