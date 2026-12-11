@@ -32,6 +32,10 @@ Output:
 CODE_CHECKLIST="P0/P1 in code includes: bugs that hit normal use; missing tests for new behaviour in a foundation path (the RISKY paths below; elsewhere a missing test is P2; a fix's test that would pass on the pre-fix code counts as missing); code that breaks an AGENTS.md invariant; interface changes missing from docs/ARCHITECTURE.md.
 Code size is a P1 matter: every line is a cost others maintain. P1: logic that duplicates code already in the repo or elsewhere in the PR (name the function to reuse or extract); code nothing calls, or that serves no acceptance criterion (options, hooks, generality, error variants or helpers for cases that do not occur); comments that restate the code, docstrings on obvious items, banners. The fix is a deletion or merge: name what goes. A shorter, clearer form of code that works is P2; give it."
 
+source "$(dirname "${BASH_SOURCE[0]}")/../project/review.sh"
+[ -z "$PROJECT_CHECKLIST" ] || CODE_CHECKLIST="$CODE_CHECKLIST
+$PROJECT_CHECKLIST"
+
 # A plan leaves implementation detail to tickets, where tests settle it; blocking on that detail
 # makes the reviewer write the implementation in prose.
 DOCS_CHECKLIST="This PR changes only documentation (a plan). P0/P1 here means: a claim that contradicts its cited source, or a number stated as fact with no source and no ⚠; a contradiction the PR creates between documents; a design that breaks an AGENTS.md invariant; a decision that blocks a ticket from starting. Field layouts, edge cases, test cases and naming are follow-ups for the ticket."
@@ -88,7 +92,7 @@ MODE="$(mode_of "$FILES_NOW")"
 CHECKLIST="$CODE_CHECKLIST"; [ "$MODE" = docs ] && CHECKLIST="$DOCS_CHECKLIST"
 # Path-triggered addenda focus the one reviewer where these PRs carry their risk. One prompt, not
 # parallel reviewers: extra fresh readers per round undo convergence (docs/WORKFLOW.md).
-SECURITY_PATHS='^(scripts|\.githooks|\.github)/|^(\.claude/settings\.json|\.codex/hooks\.json)$'
+SECURITY_PATHS='^(scripts|project|\.githooks|\.github)/|^(\.claude/settings\.json|\.codex/hooks\.json)$'
 grep -qE "$SECURITY_PATHS" <<<"$FILES_NOW" && CHECKLIST="$CHECKLIST
 Scripts, hooks or CI changed: check for secrets in code or logs, and shell injection from PR-controlled input (branch names, paths, comments). Either is P1."
 PROMPT="$POLICY
@@ -165,7 +169,8 @@ WHY="$CHANGED changed lines"
 # brain can break every agent after it. Other scripts/ are local tooling: high effort there only
 # adds what-if findings.
 # Re-reviews apply it only when the delta itself touches such a path.
-RISKY='^(\.github|\.githooks|docs/decisions)/|^scripts/(check\.sh|merge\.sh|xreview\.sh|brain\.mjs)$|^(AGENTS\.md|guard\.toml|docs/ARCHITECTURE\.md)$'
+RISKY='^(\.github|\.githooks|docs/decisions|project)/|^scripts/(check\.sh|merge\.sh|xreview\.sh|brain\.mjs)$|^(AGENTS\.md|guard\.toml|docs/ARCHITECTURE\.md)$'
+[ -z "$PROJECT_RISKY" ] || RISKY="$RISKY|$PROJECT_RISKY"
 SCOPE_FILES="$FILES_NOW"; [ -n "$PREV_SHA" ] && SCOPE_FILES="$(git diff --name-only "$PREV_SHA" "$SHA")"
 grep -qE "$RISKY" <<<"$SCOPE_FILES" && { LEVEL=2; WHY="$WHY, foundation path"; }
 # Foundation tickets (P0 foundation, P1 walking skeleton) create paths no list knows yet.

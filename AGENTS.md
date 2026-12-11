@@ -6,9 +6,7 @@ These rules bind Claude Code (via CLAUDE.md) and Codex equally, so either harnes
 - Changes to this file go through a PR.
 
 Claude is the long-term maintainer. Readers are AI agents. Optimize for them.
-
-## Project
-foundry: the default template for AI-run project repos. You name and describe a project; foundry sets up the agent infrastructure (brain, worktrees, cross-review, merge gate, rules, starter tickets) so agents can plan and build it, specialising the infrastructure as they go. It never builds the project itself and knows no stacks. It is built with its own process, ticket by ticket.
+This repo's own rules (what it is, its invariants, its owner) are under Project, at the end.
 
 ## Communication
 - Short, concise, direct. No filler, preamble or recap. Lead with the answer.
@@ -28,14 +26,6 @@ foundry: the default template for AI-run project repos. You name and describe a 
 - Comments are rare: only a non-obvious *why*. Delete any that restate the code.
 - Delete dead code; don't comment it out.
 
-## Invariants (never violate)
-- **Infrastructure only:** a generated repo holds rules, plan, tickets, tooling and at most an empty project that builds. Never product code.
-- **One core:** core files are identical in every generated repo. Project-specific values live only in the project layer, never edited into core files.
-- **Green from the first commit:** a generated repo passes its own `scripts/check.sh` and CI before any ticket starts.
-- **Upgrades never touch the project layer.**
-- **Gates are never weakened** to get a change through, in foundry or in what it generates.
-- **Generated repos are private** and carry no personal data beyond the git author.
-
 ## Repo map
 | Path | Purpose | Changes via |
 |-|-|-|
@@ -45,7 +35,15 @@ foundry: the default template for AI-run project repos. You name and describe a 
 | `docs/decisions/` | ADRs | PR |
 | `docs/WORKFLOW.md` | Why the agent workflow and review rules are shaped as they are | PR |
 | `scripts/`, `tests/workflow/` | Agent tooling and its tests | PR |
+| `foundry.json` | Core file list and core version (Layers) | foundry |
+| `project/` | This project's values that core files read (Layers) | PR |
 | `brain` branch: `TASKS.md`, `LOG.md`, `beats.json` | Live status, shared log, heartbeats | `node scripts/brain.mjs` only |
+
+## Layers
+- **Core:** the files `foundry.json` lists, and this file down to the Project marker. Identical in every repo, changed only in foundry and brought in by upgrade. `version` in `foundry.json` is the core version this repo carries.
+- **Project layer:** everything else. Core files read this project's values from `project/`: `check.sh` (extra checks), `setup.sh` (extra tool checks), `guard.toml` (extra guard files), `review.sh` (extra foundation paths and review checklist), `ci/` (CI setup steps).
+- Never edit a core file for one project's needs; change `project/`. A core gap is a foundry change.
+- `tests/workflow/core.test.mjs` fails if a core file names a project path.
 
 ## Brain (shared memory across agents and worktrees)
 `brain` is a separate branch. Every agent in every worktree reads and writes it through `scripts/brain.mjs`. It never touches main or your checkout.
@@ -125,7 +123,7 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
    - It refuses any PR touching a guard file (`guard.toml` lists them). Hand it to the owner: `set <id> blocked --q "guard-file PR #<n>: owner merges by hand"`. Never weaken a check to get past it.
 
 ## Git
-- Never credit Claude, Anthropic, Codex or OpenAI in commits or PRs: no `Co-Authored-By`, no "Generated with". Sole author: Asif.
+- Never credit Claude, Anthropic, Codex or OpenAI in commits or PRs: no `Co-Authored-By`, no "Generated with". The owner (Project) is the sole author.
 - [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope)!: description`.
   - Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`.
   - Subject imperative, lowercase, no period, ≤72 chars. The body says why, wrapped at 72.
@@ -141,3 +139,16 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
   [sandbox_workspace_write]
   network_access = true
   ```
+
+<!-- project: everything below is this repo's own; core upgrades never touch it -->
+## Project
+foundry: the default template for AI-run project repos. You name and describe a project; foundry sets up the agent infrastructure (brain, worktrees, cross-review, merge gate, rules, starter tickets) so agents can plan and build it, specialising the infrastructure as they go. It never builds the project itself and knows no stacks. It is built with its own process, ticket by ticket.
+- Owner and sole git author: Asif.
+
+## Invariants (never violate)
+- **Infrastructure only:** a generated repo holds rules, plan, tickets, tooling and at most an empty project that builds. Never product code.
+- **One core:** core files are identical in every generated repo. Project-specific values live only in the project layer, never edited into core files.
+- **Green from the first commit:** a generated repo passes its own `scripts/check.sh` and CI before any ticket starts.
+- **Upgrades never touch the project layer.**
+- **Gates are never weakened** to get a change through, in foundry or in what it generates.
+- **Generated repos are private** and carry no personal data beyond the git author.

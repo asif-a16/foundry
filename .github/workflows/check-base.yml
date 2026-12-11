@@ -30,4 +30,5 @@ jobs:
           cp scripts/guard.sh "$RUNNER_TEMP/guard.sh"
           bash "$RUNNER_TEMP/guard.sh" overlay "$BASE" "$HEAD_SHA"
           git status --short
+      - uses: ./project/ci
       - run: bash scripts/check.sh

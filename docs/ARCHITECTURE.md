@@ -3,13 +3,10 @@
 Decisions only; detail lives in tickets and code.
 
 ## Two layers
-- **Core:** tooling and rules identical in every repo: brain, worktrees, cross-review, merge gate, guard overlay, hooks, `/work`, the generic part of AGENTS.md, ticket and ADR templates, `docs/WORKFLOW.md`.
-- **Project layer:** everything that differs per project, starting as foundry's defaults: invariants, stack, what `check.sh` runs, foundation paths for review, review checklist additions, guard entries, CI setup, VISION, ARCHITECTURE, ROADMAP, tickets.
-- Core files read project values from the project layer; they are never edited per project.
-- Each generated repo records the core version it carries.
-
-## Today (bootstrap)
-Foundry's own tooling is tropos's, copied with project names removed. It is not yet split into layers (P1-01).
+- **Core:** tooling and rules identical in every repo: brain, worktrees, cross-review, merge gate, guard overlay, hooks, `/work`, the generic part of AGENTS.md, ticket and ADR templates, `docs/WORKFLOW.md`. `foundry.json` lists its files and carries the core version ([ADR 0001](decisions/0001-core-and-project-layers.md)).
+- **Project layer:** everything else, starting as foundry's defaults: VISION, ARCHITECTURE, ROADMAP, tickets, ADRs, and the values core files read from `project/`: extra checks, tool checks, guard files, review foundation paths and checklist, CI setup.
+- AGENTS.md is one file: core above the `<!-- project:` marker, the project's own rules below it.
+- Core files read project values from the project layer; they are never edited per project. A test fails if a core file names a project path.
 
 ## Brain
 - A `brain` branch with the board, log and heartbeats, written with git plumbing and retried on races. Never checked out.
@@ -40,4 +37,5 @@ Foundry's own tooling is tropos's, copied with project names removed. It is not 
 - An `upgrade` command in a generated repo replaces core files with a newer foundry version, as a normal PR through the normal gates.
 
 ## CI
+- The check workflows run the project's CI setup (`project/ci`) before `check.sh`.
 - Workflows pick runners from repo variables `LINUX_RUNNER` and `WINDOWS_RUNNER`; unset, GitHub-hosted runners.

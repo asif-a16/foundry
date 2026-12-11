@@ -2,7 +2,7 @@
 # scripts/merge.sh gates, in a throwaway repo with a local origin and a fake `gh` on PATH.
 # Every PR branch runs its own merge.sh, as an agent would; origin/main's copy must decide.
 set -uo pipefail
-src="$(git rev-parse --show-toplevel)"
+here="$(git rev-parse --show-toplevel)"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 mkdir "$work/bin"
 cat > "$work/bin/gh" <<'EOF'
@@ -22,18 +22,20 @@ git init -q --bare "$work/origin.git"
 g clone -q "$work/origin.git" "$work/repo" 2>/dev/null
 cd "$work/repo" || exit 1
 mkdir scripts
-cp "$src/scripts/merge.sh" "$src/scripts/guard.sh" scripts/
-cp "$src/guard.toml" .
-echo x > scripts/check.sh; echo x > README.md
+cp "$here/scripts/merge.sh" "$here/scripts/guard.sh" scripts/
+cp "$here/guard.toml" .
+mkdir project fx; printf '[guard]\nfiles = ["fx/gate.sh"]\n' > project/guard.toml; echo x > fx/gate.sh
+echo x > scripts/check.sh; echo x > project/check.sh; mkdir project/ci; echo x > project/ci/action.yml; echo x > file.txt
 g add -A && g commit -qm main && g push -q origin HEAD:main
 
 branch() { # name, command that edits the tree
   g checkout -q -B "$1" origin/main && eval "$2" && g commit -qam "$1" && g push -q origin "$1"
   g fetch -q origin
 }
-branch feature   'echo y >> README.md'
+branch feature   'echo y >> file.txt'
 branch own-merge 'sed -i "/touched\[@\]} -eq 0/d" scripts/merge.sh'
 branch guard-list 'sed -i "/\"scripts\/check.sh\",/d" guard.toml; echo y >> scripts/check.sh'
+branch project-gate 'echo y >> fx/gate.sh'
 branch comment   'printf "\n[other]\nx = 1\n" >> guard.toml'
 branch rename    'mkdir -p .github && echo w > .github/w.yml && g add .github && g commit -qm w && g push -q origin HEAD:main && g mv .github/w.yml w.yml'
 
@@ -54,6 +56,7 @@ expect "ci failed"      feature "CI check is fail"     FAKE_REVIEW="$(pass featu
 expect "all green"      feature "MERGE CALLED"         FAKE_REVIEW="$(pass feature)" FAKE_CI=pass
 expect "own merge.sh without the guard check" own-merge "touches guard files (scripts/merge.sh)" FAKE_REVIEW="$(pass own-merge)" FAKE_CI=pass
 expect "path removed from own guard list"     guard-list "touches guard files (guard.toml#guard scripts/check.sh)" FAKE_REVIEW="$(pass guard-list)" FAKE_CI=pass
+expect "project guard file"                  project-gate "touches guard files (fx/gate.sh)" FAKE_REVIEW="$(pass project-gate)" FAKE_CI=pass
 expect "guard.toml outside the guard section" comment "MERGE CALLED" FAKE_REVIEW="$(pass comment)" FAKE_CI=pass
 expect "file moved out of a guarded dir" rename "touches guard files (.github/)" FAKE_REVIEW="$(pass rename)" FAKE_CI=pass
 g checkout -q feature
@@ -63,10 +66,12 @@ g checkout -q feature
 g checkout -q -B evil origin/main
 sed -i '/"scripts\/check.sh",/d' guard.toml
 printf '[extra]\nallow = []\n' >> guard.toml
-echo evil > scripts/check.sh && mkdir -p .githooks && echo evil > .githooks/x && echo y > README.md
+printf '[guard]\nfiles = []\n' > project/guard.toml; echo evil > fx/gate.sh; echo evil > project/check.sh; echo evil > project/ci/action.yml
+echo evil > scripts/check.sh && mkdir -p .githooks && echo evil > .githooks/x && echo y > file.txt
 g add -A && g commit -qm evil
 bash scripts/guard.sh overlay origin/main evil
-if grep -q '"scripts/check.sh"' guard.toml && ! grep -q extra guard.toml && [ "$(cat scripts/check.sh)" = x ] && [ ! -e .githooks ] && [ "$(cat README.md)" = y ]; then
+if grep -q '"scripts/check.sh"' guard.toml && ! grep -q extra guard.toml && [ "$(cat scripts/check.sh)" = x ] && [ ! -e .githooks ] && [ "$(cat file.txt)" = y ] \
+   && grep -q fx/gate.sh project/guard.toml && [ "$(cat fx/gate.sh)" = x ] && [ "$(cat project/check.sh)" = x ] && [ "$(cat project/ci/action.yml)" = x ]; then
   echo "ok   overlay keeps PR files, restores guards"
 else echo "FAIL overlay"; fails=1; fi
 exit $fails

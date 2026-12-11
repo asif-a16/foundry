@@ -3,9 +3,9 @@
 #   bash scripts/guard.sh files <rev>             # print the guard list
 #   bash scripts/guard.sh overlay <base> <rev>    # check out <rev> with <base>'s guard files
 
-# Quoted entries of guard.toml's [guard] section at revision $1.
+# Quoted entries of the [guard] sections of guard.toml and project/guard.toml at revision $1.
 guard_files() {
-  git show "$1:guard.toml" | awk '/^\[/{on=($0=="[guard]"); next} on && !/^[[:space:]]*#/' \
+  { git show "$1:guard.toml"; git show "$1:project/guard.toml" 2>/dev/null || true; } | awk '/^\[/{on=($0=="[guard]"); next} on && !/^[[:space:]]*#/' \
     | grep -o '"[^"]*"' | tr -d '"'
 }
 

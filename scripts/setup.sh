@@ -16,6 +16,7 @@ else miss "gh missing: https://cli.github.com"; fi
 command -v claude >/dev/null && ok "claude found" || note "claude missing: Codex PRs get a fresh-Codex review"
 bash scripts/xreview.sh --which >/dev/null 2>&1 && ok "codex found" || note "codex missing: Claude PRs get a fresh-Claude review"
 git ls-remote --exit-code origin brain >/dev/null 2>&1 && ok "brain branch exists" || note "no brain branch: node scripts/brain.mjs init && node scripts/brain.mjs sync"
+bash project/setup.sh || fail=1
 
 [ $fail -eq 0 ] && echo "Ready." || echo "Fix the FIX lines, then re-run."
 exit $fail

@@ -11,5 +11,11 @@ files = [
   "scripts/guard.sh",
   "scripts/merge.sh",
   "scripts/xreview.sh",
+  "tests/workflow/check.test.sh",
   "tests/workflow/merge.test.sh",
+  "tests/workflow/xreview.test.sh",
+  "project/check.sh",
+  "project/ci/",
+  "project/guard.toml",
+  "project/review.sh",
 ]

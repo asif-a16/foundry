@@ -288,3 +288,18 @@ exit 1
     assert.match(board(a), /\| P4-04 \| Title P4-04/);
   } finally { writeFileSync(hook, "#!/bin/sh\nexit 0\n"); }
 });
+
+test("watch reports shared-doc and project-layer changes on main, not other files", () => {
+  const f = clone("shared-change");
+  brain(b, "codex", "watch", "--force");
+  mkdirSync(join(f, "project"), { recursive: true });
+  mkdirSync(join(f, "fx"), { recursive: true });
+  writeFileSync(join(f, "project/check.sh"), "true\n");
+  writeFileSync(join(f, "fx/app.txt"), "x\n");
+  git(f, "add", "-A");
+  git(f, "commit", "--quiet", "-m", "project check");
+  git(f, "push", "--quiet", "origin", "HEAD:main");
+  const out = brain(b, "codex", "watch", "--force").stdout;
+  assert.match(out, /main changed: project\/check\.sh\n/);
+  assert.doesNotMatch(out, /fx\/app\.txt/);
+});

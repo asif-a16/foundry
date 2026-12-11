@@ -1,0 +1,5 @@
+name: project-ci
+description: This project's CI setup steps, run by the check workflows before scripts/check.sh.
+runs:
+  using: composite
+  steps: []
