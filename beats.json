@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 4,
+  "next": 5,
   "open": [
    {
     "n": 2,
@@ -15,6 +15,13 @@
     "by": "claude",
     "at": "2026-12-11 13:43Z",
     "text": "PR #7 review P2: log archiving trims by '- ' lines; a multiline log entry would lose continuation lines. log/followup close collapse whitespace today, so check whether any writer can produce one before fixing."
+   },
+   {
+    "n": 4,
+    "target": "P2",
+    "by": "claude",
+    "at": "2026-12-11 14:27Z",
+    "text": "PR #8 review P2: brain fix allocates from current specs and rows, so a deleted top ticket id can be reused and inherit its open follow-ups; keep retired ids reserved."
    }
   ]
  }
