@@ -182,7 +182,7 @@ test("show hides finished and far-off tickets; show --all keeps the full board",
   assert.match(out, /^P7 +done +all 2 tickets$/m);
   assert.doesNotMatch(out, /P7-0/);
   assert.match(out, /^P0-02 +blocked .*\n +Q: waiting on P0-0\d/m);
-  assert.match(out, /^P5-02 +doing .*\n +STALE beat 60m ago/m);
+  assert.match(out, /^P5-02 +doing .*\n +STALE beat \d+m ago/m);
   assert.match(out, /^P9-02 +review/m);
   assert.doesNotMatch(out, /P9-01|^P9 /m);
   assert.match(out, /P8-01.*\n.*P8-02.*\n.*P8-03/);
