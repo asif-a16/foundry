@@ -4,7 +4,7 @@ Decisions only; detail lives in tickets and code.
 
 ## Two layers
 - **Core:** tooling and rules identical in every repo: brain, worktrees, cross-review, merge gate, guard overlay, hooks, `/work`, the generic part of AGENTS.md, ticket and ADR templates, `docs/WORKFLOW.md`.
-- **Project layer:** everything that differs per project: invariants, stack, what `check.sh` runs, foundation paths for review, review checklist additions, guard entries, CI setup, VISION, ARCHITECTURE, ROADMAP, tickets.
+- **Project layer:** everything that differs per project, starting as foundry's defaults: invariants, stack, what `check.sh` runs, foundation paths for review, review checklist additions, guard entries, CI setup, VISION, ARCHITECTURE, ROADMAP, tickets.
 - Core files read project values from the project layer; they are never edited per project.
 - Each generated repo records the core version it carries.
 
@@ -31,9 +31,9 @@ Foundry's own tooling is tropos's, copied with project names removed. It is not 
 - `check-base` runs the gate with the base revision's guard files, so a PR cannot weaken its own check.
 
 ## Generation
-- A Claude Code command in foundry runs an interview, writes a project spec, and generates the repo from core plus a stack template plus the spec.
-- Stacks are templates for the empty project, its checks and CI. Rust first.
-- Generation ends with the repo pushed, the brain initialised and synced, and CI green.
+- A foundry command creates a repo from a name and a description: core, the default project layer and the starter tickets. Foundry holds no stack templates.
+- The starter tickets specialise the repo: planning with the owner, then the stack's empty project, checks and CI in the project layer.
+- Creation ends with the repo pushed, the brain initialised and synced, and CI green.
 
 ## Upgrade
 - An `upgrade` command in a generated repo replaces core files with a newer foundry version, as a normal PR through the normal gates.

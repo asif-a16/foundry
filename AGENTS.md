@@ -8,7 +8,7 @@ These rules bind Claude Code (via CLAUDE.md) and Codex equally, so either harnes
 Claude is the long-term maintainer. Readers are AI agents. Optimize for them.
 
 ## Project
-foundry: generates AI-run project repos. You describe a project; foundry sets up the agent infrastructure (brain, worktrees, cross-review, merge gate, rules, plan, phase 0 tickets) so agents can build it. It never builds the project itself. It is built with its own process, ticket by ticket.
+foundry: the default template for AI-run project repos. You name and describe a project; foundry sets up the agent infrastructure (brain, worktrees, cross-review, merge gate, rules, starter tickets) so agents can plan and build it, specialising the infrastructure as they go. It never builds the project itself and knows no stacks. It is built with its own process, ticket by ticket.
 
 ## Communication
 - Short, concise, direct. No filler, preamble or recap. Lead with the answer.
@@ -60,7 +60,7 @@ node scripts/brain.mjs followup list [<id|phase>]
 node scripts/brain.mjs followup close <n> "<reason>"      # fixed, ticket created or dropped
 node scripts/brain.mjs beat "<doing now>"       # heartbeat, ≤140 chars
 node scripts/brain.mjs watch --force            # new log lines from others, shared-doc changes, PR conflicts
-node scripts/brain.mjs sync                     # add board rows for new ticket specs on main
+node scripts/brain.mjs sync                     # board rows follow ticket specs on main (unstarted rows of deleted specs go)
 node scripts/brain.mjs fix <id> "<title>"       # reserve a fix ticket; <id> waits on it (Workarounds)
 ```
 - **Tell others** anything that affects their work: interface changes, a gotcha. Use `log`. Address a ticket with `@<id>` in the text.

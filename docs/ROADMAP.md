@@ -14,13 +14,11 @@ Core and project layers are separate, versioned and upgradable.
 - P1-02 Upgrade command
 - P1-03 Antigravity as a third harness
 
-## P2: Generator
-From a description to a working, empty, private repo.
-- P2-01 Interview and project spec
-- P2-02 Generate a repo from a spec
-- P2-03 Rust stack template
-- P2-04 End-to-end generation test
+## P2: New projects
+From a name and a description to a private repo on the default template.
+- P2-01 New project from the template
+- P2-02 Starter phase 0 tickets
+- P2-03 End-to-end new-project test
 
-## P3: More stacks and tropos (planned, no specs yet)
-- Web app or game stack; Python stack.
+## P3: tropos (planned, no specs yet)
 - Move tropos onto foundry's core.
