@@ -27,7 +27,7 @@
  "P0-02": {
   "agent": "claude",
   "branch": "claude/p0-02-compact-board",
-  "text": "claimed",
-  "at": "2026-12-11T03:40:32.651Z"
+  "text": "P0-02: compact show + --all",
+  "at": "2026-12-11T03:40:53.872Z"
  }
 }
