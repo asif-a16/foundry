@@ -33,7 +33,7 @@ const BRAIN = "brain";
 const STATUSES = ["todo", "doing", "blocked", "review", "done"];
 const ID = /^P\d+[a-z]?-\d+$/i;
 const PHASE = /^P\d+[a-z]?$/i;
-const SHARED = /^(AGENTS\.md|docs\/(VISION|ARCHITECTURE|ROADMAP)\.md|docs\/(decisions|research|tickets)\/)/;
+const SHARED = /^(AGENTS\.md|docs\/(VISION|ARCHITECTURE|ROADMAP)\.md|docs\/(decisions|tickets)\/|project\/)/;
 const STALE_MIN = 15, SHOW_NEXT = 3, LOG_KEEP = 100, AUTO_BEAT_MS = 5 * 60000, RETRY_MS = 60000;
 const HEAD = "| Ticket | Title | Needs | Owner | Status | Branch | PR | Question |";
 

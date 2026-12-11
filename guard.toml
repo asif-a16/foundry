@@ -12,4 +12,8 @@ files = [
   "scripts/merge.sh",
   "scripts/xreview.sh",
   "tests/workflow/merge.test.sh",
+  "project/check.sh",
+  "project/ci/",
+  "project/guard.toml",
+  "project/review.sh",
 ]

@@ -61,7 +61,7 @@ cap="$bin/prompt"; posted="$bin/posted"
 review() { # prior PR comment, extra env...
   rm -f "$bin/state"
   env PATH="$bin:$PATH" CODEX_BIN="$bin/codex" CAPTURE="$cap" ARGS="$bin/args" POSTED="$posted" STATE="$bin/state" \
-    FAKE_REVIEW="$1" "${@:2}" bash "$root/scripts/xreview.sh" 5 >/dev/null 2>"$bin/err"
+    FAKE_REVIEW="$1" "${@:2}" bash "${XR:-$root/scripts/xreview.sh}" 5 >/dev/null 2>"$bin/err"
 }
 
 review "" FAKE_HEAD="$c1"
@@ -140,6 +140,12 @@ rm -f "$state"; review "" FAKE_HEAD="$c2" XREVIEW_EFFORT=xhigh
 check "XREVIEW_EFFORT overrides" '[ "$(effort)" = xhigh ]'
 rm -f "$bin/args"; review "" FAKE_HEAD="$c2" XREVIEW_EFFORT=max
 check "invalid XREVIEW_EFFORT is rejected" '[ ! -e "$bin/args" ]'
+
+# A project's review.sh, beside the xreview.sh copy that runs, adds foundation paths and checklist lines.
+mkdir -p "$bin/core/scripts" "$bin/core/project"; cp "$root/scripts/xreview.sh" "$bin/core/scripts/"
+printf "PROJECT_RISKY='^src/'\nPROJECT_CHECKLIST='Project rule: no globals.'\n" > "$bin/core/project/review.sh"
+rm -f "$state"; XR="$bin/core/scripts/xreview.sh" review "" FAKE_HEAD="$c3"
+check "project review.sh: its foundation path is high, its checklist is in the prompt" '[ "$(effort)" = high ] && grep -q "^Project rule: no globals.$" "$cap"'
 
 [ $fails = 0 ] || cat "$bin/err"
 exit $fails
