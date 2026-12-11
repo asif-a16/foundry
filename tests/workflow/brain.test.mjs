@@ -23,6 +23,7 @@ const brainAsync = (cwd, agent, ...args) => new Promise((done) => {
 const brainFile = (cwd, f) => { git(cwd, "fetch", "--quiet", "origin", "+refs/heads/brain:refs/remotes/origin/brain"); return git(cwd, "show", `origin/brain:${f}`); };
 const board = (cwd) => brainFile(cwd, "TASKS.md");
 const logLines = (md) => md.split("\n").filter((l) => l.startsWith("- "));
+const writeSpec = (cwd, id) => writeFileSync(join(cwd, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
 const rowOf = (cwd, id) => board(cwd).split("\n").find((l) => l.startsWith(`| ${id} `)) || "";
 
 function clone(name) {
@@ -162,7 +163,7 @@ test("show hides finished and far-off tickets; show --all keeps the full board",
   const d = clone("d");
   mkdirSync(join(d, "docs/tickets"), { recursive: true });
   for (const id of ["P7-01", "P7-02", "P8-01", "P8-02", "P8-03", "P8-04", "P9-01", "P9-02"])
-    writeFileSync(join(d, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
+    writeSpec(d, id);
   git(d, "add", "-A");
   git(d, "commit", "--quiet", "-m", "specs");
   git(d, "push", "--quiet", "origin", "HEAD:main");
@@ -240,7 +241,7 @@ test("old log lines move to monthly archives, none lost, never reported as new, 
 
 test("sync drops unstarted rows whose spec was deleted, and keeps the rest", () => {
   const f = clone("f");
-  for (const id of ["P4-01", "P4-02"]) writeFileSync(join(f, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
+  for (const id of ["P4-01", "P4-02"]) writeSpec(f, id);
   git(f, "add", "-A");
   git(f, "commit", "--quiet", "-m", "specs");
   git(f, "push", "--quiet", "origin", "HEAD:main");
@@ -259,12 +260,11 @@ test("sync drops unstarted rows whose spec was deleted, and keeps the rest", () 
 test("a sync that retries after another sync landed keeps the newer row", () => {
   // Between this sync's first fetch and its push, another sync adds P4-03 to main and the board; the push is refused.
   const g = clone("g");
-  const spec = (id) => writeFileSync(join(g, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
-  spec("P4-04");
+  writeSpec(g, "P4-04");
   git(g, "add", "-A");
   git(g, "commit", "--quiet", "-m", "spec this sync sees");
   git(g, "push", "--quiet", "origin", "HEAD:main");
-  spec("P4-03");
+  writeSpec(g, "P4-03");
   git(g, "add", "-A");
   git(g, "commit", "--quiet", "-m", "spec the other sync sees");
   git(g, "push", "--quiet", "origin", "HEAD:refs/race/main");
