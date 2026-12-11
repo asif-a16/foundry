@@ -23,5 +23,11 @@
     "text": "Document Antigravity hook timing in AGENTS.md; test that brain updates reach it before its next model call, including after tool use (PR #2 review)."
    }
   ]
+ },
+ "P0-02": {
+  "agent": "claude",
+  "branch": "claude/p0-02-compact-board",
+  "text": "claimed",
+  "at": "2026-12-11T03:40:29.933Z"
  }
 }
