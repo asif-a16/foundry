@@ -2,7 +2,7 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -254,4 +254,37 @@ test("sync drops unstarted rows whose spec was deleted, and keeps the rest", () 
   assert.match(rows, /\| P4-02 /);
   assert.match(rows, /\| Fix two \|.*\| todo \|/);
   assert.match(rows, /\| P0-02 \| Second thing/);
+});
+
+test("a sync that retries after another sync landed keeps the newer row", () => {
+  // Between this sync's first fetch and its push, another sync adds P4-03 to main and the board; the push is refused.
+  const g = clone("g");
+  const spec = (id) => writeFileSync(join(g, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
+  spec("P4-04");
+  git(g, "add", "-A");
+  git(g, "commit", "--quiet", "-m", "spec this sync sees");
+  git(g, "push", "--quiet", "origin", "HEAD:main");
+  spec("P4-03");
+  git(g, "add", "-A");
+  git(g, "commit", "--quiet", "-m", "spec the other sync sees");
+  git(g, "push", "--quiet", "origin", "HEAD:refs/race/main");
+  git(g, "fetch", "--quiet", "origin", "brain");
+  git(g, "checkout", "--quiet", "-b", "race", "FETCH_HEAD");
+  writeFileSync(join(g, "TASKS.md"), brainFile(g, "TASKS.md").replace(/\n*$/, "\n| P4-03 | Title P4-03 |  |  | todo |  |  |  |\n"));
+  git(g, "commit", "--quiet", "-am", "other sync");
+  git(g, "push", "--quiet", "origin", "HEAD:refs/race/brain");
+  const hook = join(origin, "hooks", "pre-receive");
+  writeFileSync(hook, `#!/bin/sh
+git rev-parse --verify --quiet refs/race/main >/dev/null || exit 0
+for b in main brain; do env -u GIT_QUARANTINE_PATH git update-ref refs/heads/$b refs/race/$b && env -u GIT_QUARANTINE_PATH git update-ref -d refs/race/$b; done
+echo "rejected: raced" >&2
+exit 1
+`);
+  chmodSync(hook, 0o755);
+  try {
+    assert.equal(brain(a, "claude", "sync").status, 0);
+    assert.ok(!existsSync(join(origin, "refs", "race", "main")));
+    assert.match(board(a), /\| P4-03 \| Title P4-03/);
+    assert.match(board(a), /\| P4-04 \| Title P4-04/);
+  } finally { writeFileSync(hook, "#!/bin/sh\nexit 0\n"); }
 });
