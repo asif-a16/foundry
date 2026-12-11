@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 3,
+  "next": 4,
   "open": [
    {
     "n": 2,
@@ -8,6 +8,13 @@
     "by": "claude",
     "at": "2026-12-09 19:02Z",
     "text": "Document Antigravity hook timing in AGENTS.md; test that brain updates reach it before its next model call, including after tool use (PR #2 review)."
+   },
+   {
+    "n": 3,
+    "target": "P0",
+    "by": "claude",
+    "at": "2026-12-11 13:43Z",
+    "text": "PR #7 review P2: log archiving trims by '- ' lines; a multiline log entry would lose continuation lines. log/followup close collapse whitespace today, so check whether any writer can produce one before fixing."
    }
   ]
  },
