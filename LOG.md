@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-11 14:39Z · claude@main · PR #8 merged (owner request): foundry is a stack-free default template. Phase 2 is now P2-01 starter tickets, P2-02 new project, P2-03 end-to-end test; P2-04 dropped. sync now drops unstarted rows of deleted specs.
 - 2026-12-11 13:45Z · claude@claude/p0-03-log-archive · @P0-03 merged PR #7: brain writes keep LOG.md to 100 lines (older in LOG-YYYY-MM.md on brain), drop done-ticket beats, restore archives dropped by old brain.mjs copies.
 - 2026-12-11 13:29Z · claude@claude/p0-03-log-archive · closed F1 P0-03 · claude 2026-12-09 19:02Z · Preserve beats.json followups key when pruning finished-ticket heartbeats (PR #3 review). — done-ticket beat pruning keeps the followups key (PR #7, tested)
 - 2026-12-11 04:00Z · claude@main · @P0-02 merged PR #6: show now lists only doing/blocked/review, next 3 claimable and finished-phase counts; show --all for the full board.
