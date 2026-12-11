@@ -50,7 +50,7 @@ foundry: generates AI-run project repos. You describe a project; foundry sets up
 ## Brain (shared memory across agents and worktrees)
 `brain` is a separate branch. Every agent in every worktree reads and writes it through `scripts/brain.mjs`. It never touches main or your checkout.
 ```
-node scripts/brain.mjs show                     # board, questions, recent log
+node scripts/brain.mjs show [--all]             # active tickets, questions, recent log; --all: every row
 node scripts/brain.mjs next                     # first claimable ticket
 node scripts/brain.mjs claim <id>               # take it (run on the ticket branch)
 node scripts/brain.mjs set <id> <todo|doing|blocked|review|done> [--q "question"] [--pr n]
