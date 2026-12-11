@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 5,
+  "next": 6,
   "open": [
    {
     "n": 2,
@@ -22,6 +22,13 @@
     "by": "claude",
     "at": "2026-12-11 14:27Z",
     "text": "PR #8 review P2: brain fix allocates from current specs and rows, so a deleted top ticket id can be reused and inherit its open follow-ups; keep retired ids reserved."
+   },
+   {
+    "n": 5,
+    "target": "P1-02",
+    "by": "claude",
+    "at": "2026-12-11 17:21Z",
+    "text": "foundry.json version: PRs do not bump it; the release/upgrade step does (ADR 0001). Upgrade copies foundry.json core files and AGENTS.md above the '<!-- project:' marker only."
    }
   ]
  },
