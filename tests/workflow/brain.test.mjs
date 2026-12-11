@@ -156,3 +156,32 @@ test("follow-ups added at once both land, show on claim for the ticket and its p
   assert.match(brainFile(a, "LOG.md"), /closed F\d+ P5-02 .*ticket note — fixed in #9/);
   assert.notEqual(brain(a, "claude", "followup", "close", n, "again").status, 0);
 });
+
+test("show hides finished and far-off tickets; show --all keeps the full board", () => {
+  const d = clone("d");
+  mkdirSync(join(d, "docs/tickets"), { recursive: true });
+  for (const id of ["P7-01", "P7-02", "P8-01", "P8-02", "P8-03", "P8-04"])
+    writeFileSync(join(d, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
+  git(d, "add", "-A");
+  git(d, "commit", "--quiet", "-m", "specs");
+  git(d, "push", "--quiet", "origin", "HEAD:main");
+  assert.equal(brain(a, "claude", "sync").status, 0);
+  brain(a, "claude", "set", "P7-01", "done");
+  brain(a, "claude", "set", "P7-02", "done");
+
+  const out = brain(a, "claude", "show").stdout;
+  assert.match(out, /^P7 +done +all 2 tickets$/m);
+  assert.doesNotMatch(out, /P7-0/);
+  assert.match(out, /^P0-02 +blocked .*\n +Q: waiting on P0-0\d/m);
+  assert.match(out, /^P5-02 +doing .*\n +beat \d+m ago/m);
+  assert.match(out, /P8-01.*\n.*P8-02.*\n.*P8-03/);
+  assert.doesNotMatch(out, /P8-04/);
+  assert.match(out, /hidden: show --all/);
+
+  // --all is the board as `show` printed it before this change.
+  const old = join(tmp, "show-before-compact.mjs");
+  writeFileSync(old, git(".", "show", "ae19d99:scripts/brain.mjs"));
+  const minutes = (s) => s.replace(/\d+m ago/g, "Nm ago");
+  const before = spawnSync(process.execPath, [old, "show"], { cwd: a, env: envFor("claude"), encoding: "utf8" }).stdout;
+  assert.equal(minutes(brain(a, "claude", "show", "--all").stdout), minutes(before));
+});

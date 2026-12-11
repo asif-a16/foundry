@@ -3,7 +3,7 @@
 // heartbeats live on the `brain` branch, written with git plumbing: no checkout, no worktree,
 // retried when another agent pushed first. Ticket specs stay on main (docs/tickets/, via PR).
 //
-//   node scripts/brain.mjs show                       board, questions, recent log
+//   node scripts/brain.mjs show [--all]               active board, questions, recent log; --all: every row
 //   node scripts/brain.mjs next                       first claimable ticket
 //   node scripts/brain.mjs claim <id> [--as a]        take it (fails if taken); branch = current
 //   node scripts/brain.mjs set <id> <status> [--q "question"] [--pr n]
@@ -34,7 +34,7 @@ const STATUSES = ["todo", "doing", "blocked", "review", "done"];
 const ID = /^P\d+[a-z]?-\d+$/i;
 const PHASE = /^P\d+[a-z]?$/i;
 const SHARED = /^(AGENTS\.md|docs\/(VISION|ARCHITECTURE|ROADMAP)\.md|docs\/(decisions|research|tickets)\/)/;
-const STALE_MIN = 15, AUTO_BEAT_MS = 5 * 60000, RETRY_MS = 60000;
+const STALE_MIN = 15, SHOW_NEXT = 3, AUTO_BEAT_MS = 5 * 60000, RETRY_MS = 60000;
 const HEAD = "| Ticket | Title | Needs | Owner | Status | Branch | PR | Question |";
 
 const fail = (msg) => { console.error(msg); process.exit(1); };
@@ -76,6 +76,7 @@ function render(t) {
 }
 const row = (t, id) => t.rows.find((r) => r.ticket.toUpperCase() === String(id).toUpperCase()) || fail(`${id} not on the board. Run: node scripts/brain.mjs sync`);
 const needsMet = (t, r) => r.needs.split(/[,\s]+/).filter(Boolean).every((n) => t.rows.find((x) => x.ticket === n.toUpperCase())?.status === "done");
+const claimable = (t, r) => (r.status || "todo") === "todo" && !r.owner && needsMet(t, r);
 
 // --- Commit to the brain branch with plumbing, retrying on races ------------------------------
 const FILES = ["TASKS.md", "LOG.md", "beats.json"];
@@ -226,7 +227,11 @@ const commands = {
     let beats = {};
     try { beats = JSON.parse(read(`origin/${BRAIN}`, "beats.json") || "{}"); } catch {}
     console.log(`brain${online ? "" : " (offline, last fetched)"} · you: ${agent()}@${branch() || "?"}`);
-    for (const r of parse(tasks).rows) {
+    const t = parse(tasks);
+    // Finished and far-off tickets cost context at every session start and tell the agent nothing.
+    const next = t.rows.filter((r) => claimable(t, r)).slice(0, SHOW_NEXT);
+    const rows = flags.all ? t.rows : t.rows.filter((r) => ["doing", "blocked", "review"].includes(r.status) || next.includes(r));
+    for (const r of rows) {
       const who = [r.owner, r.branch, r.pr && `PR #${r.pr}`].filter(Boolean).join(" · ");
       console.log(`${r.ticket.padEnd(7)} ${(r.status || "todo").padEnd(7)} ${r.title}${who ? ` (${who})` : ""}`);
       if (r.question) console.log(`        Q: ${r.question}`);
@@ -235,6 +240,10 @@ const commands = {
         console.log(b ? `        ${minsAgo(b.at) > STALE_MIN ? "STALE " : ""}beat ${minsAgo(b.at)}m ago${b.text ? `: ${b.text}` : ""}` : "        no heartbeat yet");
       }
     }
+    if (!flags.all) {
+      for (const [phase, rs] of Map.groupBy(t.rows, (r) => r.ticket.split("-")[0])) if (rs.every((r) => r.status === "done")) console.log(`${phase.padEnd(7)} done    all ${rs.length} tickets`);
+      if (rows.length < t.rows.length) console.log(`(${t.rows.length - rows.length} hidden: show --all)`);
+    }
     const log = logLines(read(`origin/${BRAIN}`, "LOG.md")).slice(0, 10);
     if (log.length) console.log("\nLog:\n" + log.join("\n"));
   },
@@ -242,7 +251,7 @@ const commands = {
   next() {
     fetchRef(BRAIN);
     const t = parse(read(`origin/${BRAIN}`, "TASKS.md"));
-    const r = t.rows.find((x) => (x.status || "todo") === "todo" && !x.owner && needsMet(t, x));
+    const r = t.rows.find((x) => claimable(t, x));
     console.log(r ? `${r.ticket} ${r.title}` : "No claimable ticket.");
   },
 
