@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 10,
+  "next": 11,
   "open": [
    {
     "n": 2,
@@ -36,6 +36,13 @@
     "by": "claude",
     "at": "2026-12-14 21:53Z",
     "text": "Guard-file core changes in a project are merged by the owner on GitHub, not merge.sh, so a merge.sh-only 'linked foundry PR' check misses them (PR #11 review)."
+   },
+   {
+    "n": 10,
+    "target": "P1-04",
+    "by": "claude",
+    "at": "2026-12-14 21:57Z",
+    "text": "foundry.json 'base' differs per generated repo; the foundry PR must not carry it back (PR #11 review)."
    }
   ]
  }
