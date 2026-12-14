@@ -37,10 +37,11 @@ function setup(t) {
   const foundry = join(tmp, "foundry");
   init(foundry);
   const v1 = {
-    "foundry.json": manifest(1, ["scripts/a.sh", "scripts/old.sh"]),
+    "foundry.json": manifest(1, ["scripts/a.sh", "scripts/old.sh", "scripts/moved.sh"]),
     "AGENTS.md": agents("core rules v1", "foundry's own rules\n"),
     "scripts/a.sh": "a v1\n",
     "scripts/old.sh": "old\n",
+    "scripts/moved.sh": "moved v1\n",
     "project/check.sh": "foundry checks\n",
   };
   write(foundry, v1);
@@ -52,6 +53,7 @@ function setup(t) {
     "AGENTS.md": agents("core rules v2", "foundry's own rules\n"),
     "scripts/a.sh": "a v2\n",
     "scripts/new.sh": "new\n",
+    "scripts/moved.sh": "foundry's own moved\n",
   });
   commit(foundry, "v2");
   git(foundry, "tag", "v2");
@@ -76,7 +78,8 @@ test("upgrade replaces only core files and AGENTS.md's core part, in one commit"
   assert.equal(read(repo, "scripts/new.sh"), "new\n");
   assert.ok(!existsSync(join(repo, "scripts/old.sh")));
   assert.equal(read(repo, "project/check.sh"), "project checks\n");
-  assert.equal(git(repo, "status", "--porcelain"), "");
+  assert.equal(read(repo, "scripts/moved.sh"), "moved v1\n");
+  assert.equal(git(repo, "status", "--porcelain", "--untracked-files=all"), "");
   assert.equal(git(repo, "log", "-1", "--format=%s"), "chore(core): upgrade foundry core to v2");
   assert.match(upgrade(repo, foundry, "2").stdout, /already matches/);
 });
@@ -93,6 +96,29 @@ test("a core file edited locally is reported and nothing changes", (t) => {
   assert.equal(git(repo, "rev-parse", "HEAD"), head);
   assert.equal(git(repo, "status", "--porcelain"), "");
   assert.equal(read(repo, "scripts/a.sh"), "a v1, edited\n");
+});
+
+test("a local file where a new core file goes is reported, tracked or not", (t) => {
+  const { foundry, repo } = setup(t);
+  write(repo, { "scripts/new.sh": "mine\n" });
+  assert.match(upgrade(repo, foundry, "2").stderr, /^ {2}scripts\/new\.sh$/m);
+  commit(repo, "own new.sh");
+  assert.match(upgrade(repo, foundry, "2").stderr, /^ {2}scripts\/new\.sh$/m);
+  assert.equal(read(repo, "scripts/new.sh"), "mine\n");
+});
+
+test("a failed commit leaves the repo as it was", (t) => {
+  const { foundry, repo } = setup(t);
+  write(repo, { ".git/hooks/pre-commit": "#!/bin/sh\nexit 1\n" });
+  assert.equal(upgrade(repo, foundry, "2").status, 1);
+  assert.equal(git(repo, "status", "--porcelain", "--untracked-files=all"), "");
+  assert.equal(read(repo, "scripts/a.sh"), "a v1\n");
+});
+
+test("a relative foundry path is read from the caller's directory", (t) => {
+  const { foundry, repo } = setup(t);
+  const r = spawnSync("node", [SCRIPT, join("..", "..", "foundry"), "2"], { cwd: join(repo, "scripts"), encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
 });
 
 test("upgrade refuses main and a dirty tree", (t) => {

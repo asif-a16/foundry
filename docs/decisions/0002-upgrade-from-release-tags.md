@@ -4,7 +4,7 @@
 
 ## Decision
 - A foundry release is a tag `v<version>` on a foundry commit whose `foundry.json` carries that version. A PR bumps `version`; the tag goes on its merge commit.
-- `scripts/upgrade.mjs <foundry repo> <version>` fetches the repo's current release and the target, and compares each core file (AGENTS.md: its core part) three ways: unchanged from the current release → replaced, deleted or added; already the target → left; otherwise → edited locally.
+- `scripts/upgrade.mjs <foundry repo> <version>` fetches the repo's current release and the target, and compares each core file (AGENTS.md: its core part) three ways: unchanged from the current release → replaced, deleted or added; already the target → left; otherwise → edited locally, as is a local file, tracked or not, where a new core file goes. A file leaving core that the release still holds has moved to the project layer and is left alone.
 - Any locally edited core file stops the upgrade before it changes anything. Otherwise it makes one commit on the current branch, which goes through the normal PR gates; merge.sh hands guard-file changes to the owner as usual.
 - The foundry repo is an argument, not a stored setting.
 
