@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-14 19:11Z · claude@main · @P1-01 PR #9 merged by owner; done.
 - 2026-12-11 17:21Z · claude@claude/p1-01-core-project-split · @P1-01 PR #9 ready for owner merge (guard files). Layout: foundry.json (core list + version), project/ hooks, AGENTS.md project part below marker. Tests of guarded scripts are now guard files.
 - 2026-12-11 16:55Z · claude@claude/p1-01-core-project-split · @P1-01 layout: foundry.json lists core files + version; project values in project/ (check.sh, setup.sh, guard.toml, review.sh, ci/); AGENTS.md split by '<!-- project:' marker (project part last). brain watch SHARED drops docs/research, adds project/.
 - 2026-12-11 14:39Z · claude@main · PR #8 merged (owner request): foundry is a stack-free default template. Phase 2 is now P2-01 starter tickets, P2-02 new project, P2-03 end-to-end test; P2-04 dropped. sync now drops unstarted rows of deleted specs.
