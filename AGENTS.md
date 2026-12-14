@@ -35,12 +35,12 @@ This repo's own rules (what it is, its invariants, its owner) are under Project,
 | `docs/decisions/` | ADRs | PR |
 | `docs/WORKFLOW.md` | Why the agent workflow and review rules are shaped as they are | PR |
 | `scripts/`, `tests/workflow/` | Agent tooling and its tests | PR |
-| `foundry.json` | Core file list and core version (Layers) | foundry |
+| `foundry.json` | Core file list and the foundry commit this repo started from (Layers) | foundry |
 | `project/` | This project's values that core files read (Layers) | PR |
 | `brain` branch: `TASKS.md`, `LOG.md`, `beats.json` | Live status, shared log, heartbeats | `node scripts/brain.mjs` only |
 
 ## Layers
-- **Core:** the files `foundry.json` lists, and this file down to the Project marker. Every repo starts with foundry's core and then owns its copy; foundry never pushes changes into it. `version` in `foundry.json` is the foundry core version the repo was created from.
+- **Core:** the files `foundry.json` lists, and this file down to the Project marker. Every repo starts with foundry's core and then owns its copy; foundry never pushes changes into it. `base` in `foundry.json` is the foundry commit the repo was created from (foundry itself has none).
 - **Project layer:** everything else. Core files read this project's values from `project/`: `check.sh` (extra checks), `setup.sh` (extra tool checks), `guard.toml` (extra guard files), `review.sh` (extra foundation paths and review checklist), `ci/` (CI setup steps).
 - Never edit a core file for one project's needs; change `project/`. A core change helps every project, so it goes back to foundry too.
 - `tests/workflow/core.test.mjs` fails if a core file names a project path.

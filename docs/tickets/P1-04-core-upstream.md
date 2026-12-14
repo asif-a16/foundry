@@ -14,7 +14,7 @@ One core, many projects: projects find core gaps first. Without this, an improve
 [ADR 0003](../decisions/0003-core-changes-flow-up.md), [ADR 0001](../decisions/0001-core-and-project-layers.md), AGENTS.md Layers and Pull requests.
 
 ## Interfaces
-- Consumes: `foundry.json` (`core`, `version`); where the repo finds foundry (this ticket decides; P2-02 records it at creation).
+- Consumes: `foundry.json` (`core`, `base`); where the repo finds foundry (this ticket decides; P2-02 records it at creation).
 - Produces: the step that opens the foundry PR, and the link between the two PRs.
 
 ## Acceptance criteria
@@ -23,6 +23,7 @@ One core, many projects: projects find core gaps first. Without this, an improve
 - [ ] A project PR that changes no core file is unaffected.
 - [ ] In foundry itself the step does nothing.
 - [ ] Nothing personal beyond the git author goes into the project's tracked files.
+- [ ] The foundry PR's title, body and commits carry no project-specific or personal detail beyond the core change itself, since foundry may be visible to people who cannot see the project.
 - [ ] Tests: in throwaway local repos, a core change is detected and its foundry change is prepared; a project-only change is not.
 - [ ] `bash scripts/check.sh` passes
 

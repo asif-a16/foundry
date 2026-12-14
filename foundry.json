@@ -1,5 +1,4 @@
 {
-  "version": 1,
   "core": [
     ".claude/commands/work.md",
     ".claude/settings.json",

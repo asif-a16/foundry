@@ -11,7 +11,7 @@ One foundry command takes a project name and a description and creates a repo on
 This is foundry's output. Foundry knows no stacks; the new repo specialises its own infrastructure through its tickets.
 
 ## Context
-VISION, P1-01 ADR (core file list, project-layer format, version stamp), AGENTS.md invariants.
+VISION, ADR 0001 (core file list, project-layer format), ADR 0003 (`base` stamp), AGENTS.md invariants.
 
 ## Interfaces
 - Consumes: the core and the default project layer (P1-01); the starter tickets (P2-01).
@@ -19,6 +19,7 @@ VISION, P1-01 ADR (core file list, project-layer format, version stamp), AGENTS.
 
 ## Acceptance criteria
 - [ ] The new repo holds no product code and no stack-specific files; its `check.sh` and CI pass on the first commit.
+- [ ] The new repo's `foundry.json` records `base`, the foundry commit it was created from.
 - [ ] It refuses to overwrite an existing folder or GitHub repo.
 - [ ] The GitHub repo is private; the brain branch exists with one board row per starter ticket.
 - [ ] A local-only mode (no GitHub) for tests.

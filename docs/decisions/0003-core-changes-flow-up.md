@@ -6,11 +6,12 @@
 - A generated repo owns its copy of core after creation. Foundry has no upgrade command and never pushes core changes into a project.
 - A project PR that changes a core file also opens a matching PR on foundry. That PR goes through foundry's own gates; foundry's owner decides what becomes core.
 - New projects start with foundry's core as it is then, so every accepted improvement reaches every later project.
-- No release tags. `version` in `foundry.json` records the core a repo was created from, so a foundry PR from that repo knows its base.
+- No releases and no version number: `foundry.json` drops `version`. Generation (P2-02) records `base`, the foundry commit a repo was created from, so a foundry PR from that repo knows what it changed.
 
 ## Why
 - Upgrading every project kept them identical but cost a release process and a three-way merge tool, and blocked any project that had improved its own core. The owner chose not to keep old projects in step.
 - Projects find core gaps first, by using core. Without an upward path those fixes stay in one repo.
+- A version number needs a bump step, which went with releases; a commit is exact and needs none.
 - A foundry PR rather than an issue: the project agent already has the change and its reason, and foundry's cross-review and merge gate judge it like any other core change.
 
 ## Consequences

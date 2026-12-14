@@ -54,7 +54,7 @@ test("core files name no project path", () => {
 
 test("a core file edited to name a project path fails; unnamed project files pass", () => {
   const dir = fixture({
-    "foundry.json": JSON.stringify({ version: 1, core: ["foundry.json", "AGENTS.md", "scripts/a.sh"], project: ["project/check.sh"] }),
+    "foundry.json": JSON.stringify({ core: ["foundry.json", "AGENTS.md", "scripts/a.sh"], project: ["project/check.sh"] }),
     "AGENTS.md": `core rules, see project/check.sh${MARKER} below -->\nbuild with fx/app.py\n`,
     "scripts/a.sh": "bash project/check.sh\npython fx/app.py\nbash ./fx-tool/build.sh\n",
     "project/check.sh": "",
