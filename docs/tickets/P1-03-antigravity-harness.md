@@ -1,6 +1,6 @@
 # P1-03: Antigravity as a third harness
 
-**Depends on:** none · **Phase goal:** core and project layers are separate, versioned and upgradable
+**Depends on:** none · **Phase goal:** core and project layers are separate, and core improvements made in projects come back to foundry
 
 Status lives on the `brain` branch (`node scripts/brain.mjs show`), not here.
 

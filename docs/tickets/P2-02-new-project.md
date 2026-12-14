@@ -26,7 +26,7 @@ VISION, P1-01 ADR (core file list, project-layer format, version stamp), AGENTS.
 - [ ] `bash scripts/check.sh` passes
 
 ## Out of scope
-Asking the owner about the project (the starter planning ticket does that). Upgrades (P1-02).
+Asking the owner about the project (the starter planning ticket does that).
 
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed

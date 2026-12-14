@@ -1,6 +1,6 @@
 # 0002: Upgrade from release tags
 
-**Status:** accepted · 2026-12-14
+**Status:** superseded by 0003 · 2026-12-14
 
 ## Decision
 - A foundry release is a tag `v<version>` on a foundry commit whose `foundry.json` carries that version. A PR bumps `version`; the tag goes on its merge commit.

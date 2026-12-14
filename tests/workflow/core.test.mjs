@@ -4,9 +4,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { MARKER, corePart } from "../../scripts/upgrade.mjs";
 
 const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+const MARKER = "\n<!-- project:";
 
 const readManifest = (root) => JSON.parse(readFileSync(join(root, "foundry.json"), "utf8"));
 const ancestors = (p) => p.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/") + "/");
@@ -33,7 +33,7 @@ function projectPathsNamed(root) {
     let text = readFileSync(join(root, file), "utf8");
     if (file === "AGENTS.md") {
       assert.ok(text.includes(MARKER), "AGENTS.md has no project marker");
-      text = corePart(text);
+      text = text.slice(0, text.indexOf(MARKER));
     }
     for (const p of named) {
       const esc = p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
