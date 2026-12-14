@@ -8,7 +8,7 @@ Status lives on the `brain` branch (`node scripts/brain.mjs show`), not here.
 Foundry's `check.sh` creates a project in local-only mode and runs the new repo's own `check.sh` and workflow tests.
 
 ## Why (link to vision)
-A core or template change that breaks new repos must fail in foundry, before any project upgrades to it.
+A core or template change that breaks new repos must fail in foundry, before any new project starts on it.
 
 ## Context
 P2-02 local-only mode.

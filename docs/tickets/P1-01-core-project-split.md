@@ -1,6 +1,6 @@
 # P1-01: Split core and project layers
 
-**Depends on:** none · **Phase goal:** core and project layers are separate, versioned and upgradable
+**Depends on:** none · **Phase goal:** core and project layers are separate, and core improvements made in projects come back to foundry
 
 Status lives on the `brain` branch (`node scripts/brain.mjs show`), not here.
 
@@ -8,7 +8,7 @@ Status lives on the `brain` branch (`node scripts/brain.mjs show`), not here.
 Foundry holds the core as a distinct set of files. Every project-specific value those files use comes from the project layer. A repo records which core version it carries.
 
 ## Why (link to vision)
-Upgrades (P1-02) and generation (P2) both need a clear line between files foundry owns and files the project owns.
+Generation (P2) and core changes flowing back to foundry (P1-04) both need a clear line between files foundry owns and files the project owns.
 
 ## Context
 ARCHITECTURE §Two layers. Today's project-specific values in core files include `xreview.sh` foundation paths and checklist additions, `AGENTS.md` invariants and repo map, `check.sh` steps, `guard.toml` entries, CI setup steps and `setup.sh` tool checks.
@@ -25,7 +25,7 @@ ARCHITECTURE §Two layers. Today's project-specific values in core files include
 - [ ] ADR for the layout and version stamp.
 
 ## Out of scope
-The upgrade command (P1-02). Generation (P2).
+Generation (P2).
 
 ## Done checklist
 - [ ] ARCHITECTURE.md updated if interfaces or structure changed

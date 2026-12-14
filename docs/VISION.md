@@ -13,7 +13,7 @@ Foundry sets up the infrastructure and stops. The new repo's agents plan and bui
 - Starter tickets: plan the project with the owner, then set up its stack, checks and CI.
 
 ## Principles
-- **One core, many projects.** Tooling is shared and upgradable. A fix made once reaches every project.
+- **One core, many projects.** Every project starts on foundry's core and then owns its copy. A core improvement made in any project comes back to foundry, so every later project starts with it.
 - **No stack knowledge in foundry.** Every project-specific choice is made in the project, by its agents and owner, through its normal gates.
 - **Questions before files.** The planning ticket pins down the decisions that shape the project before agents build on them.
 - **Least infrastructure.** Each file earns its place; every rule is either a check or one line of AGENTS.md.

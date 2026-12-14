@@ -1,6 +1,6 @@
 # 0001: Core and project layers
 
-**Status:** accepted · 2026-12-11
+**Status:** accepted · 2026-12-11; its upgrade and version-stamp parts superseded by 0003
 
 ## Decision
 - Core files stay at their working paths. `foundry.json` lists them (`core`), lists the project-layer files core reads (`project`), and holds `version`, the core version the repo carries.

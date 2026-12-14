@@ -1,5 +1,4 @@
 {
-  "version": 1,
   "core": [
     ".claude/commands/work.md",
     ".claude/settings.json",
@@ -22,7 +21,6 @@
     "scripts/hook.mjs",
     "scripts/merge.sh",
     "scripts/setup.sh",
-    "scripts/upgrade.mjs",
     "scripts/worktree.mjs",
     "scripts/xreview.sh",
     "tests/workflow/brain.test.mjs",
@@ -30,7 +28,6 @@
     "tests/workflow/codex-hooks.test.mjs",
     "tests/workflow/core.test.mjs",
     "tests/workflow/merge.test.sh",
-    "tests/workflow/upgrade.test.mjs",
     "tests/workflow/worktree.test.mjs",
     "tests/workflow/xreview.test.sh"
   ],

@@ -9,10 +9,10 @@ Agents' default view stays small and follow-ups are never lost, however long the
 - P0-03 Log archive and heartbeat cleanup
 
 ## P1: Core as a kit
-Core and project layers are separate, versioned and upgradable.
+Core and project layers are separate, and core improvements made in projects come back to foundry.
 - P1-01 Split core and project layers
-- P1-02 Upgrade command
 - P1-03 Antigravity as a third harness
+- P1-04 Core changes flow back to foundry
 
 ## P2: New projects
 From a name and a description to a private repo on the default template.
