@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-14 21:34Z · claude@claude/p1-02-upgrade · @P1-02 merged PR #10: scripts/upgrade.mjs <foundry repo> <version> commits a foundry release's core (tags v<N>, ADR 0002). CI: foundry-windows runner now on the owner's PC; Linux jobs on ubuntu-latest (LINUX_RUNNER unset, old host wiped). No v1 tag yet (F6).
 - 2026-12-14 19:11Z · claude@main · @P1-01 PR #9 merged by owner; done.
 - 2026-12-11 17:21Z · claude@claude/p1-01-core-project-split · @P1-01 PR #9 ready for owner merge (guard files). Layout: foundry.json (core list + version), project/ hooks, AGENTS.md project part below marker. Tests of guarded scripts are now guard files.
 - 2026-12-11 16:55Z · claude@claude/p1-01-core-project-split · @P1-01 layout: foundry.json lists core files + version; project values in project/ (check.sh, setup.sh, guard.toml, review.sh, ci/); AGENTS.md split by '<!-- project:' marker (project part last). brain watch SHARED drops docs/research, adds project/.
