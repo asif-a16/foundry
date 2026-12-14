@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 8,
+  "next": 9,
   "open": [
    {
     "n": 2,
@@ -43,6 +43,13 @@
     "by": "claude",
     "at": "2026-12-14 19:37Z",
     "text": "Upgrade cannot add new project-layer hooks: a release must not add paths to foundry.json 'project' until upgrade or generation can supply defaults (ADR 0002, PR #10 review)."
+   },
+   {
+    "n": 8,
+    "target": "P1",
+    "by": "claude",
+    "at": "2026-12-14 19:38Z",
+    "text": ".githooks/pre-push is tracked 100644, so Linux/macOS git skips it and main pushes are not blocked there; fix with git update-index --chmod=+x (guard file: owner merges). From PR #10 review."
    }
   ]
  },
