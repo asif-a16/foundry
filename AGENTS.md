@@ -44,6 +44,7 @@ This repo's own rules (what it is, its invariants, its owner) are under Project,
 - **Project layer:** everything else. Core files read this project's values from `project/`: `check.sh` (extra checks), `setup.sh` (extra tool checks), `guard.toml` (extra guard files), `review.sh` (extra foundation paths and review checklist), `ci/` (CI setup steps).
 - Never edit a core file for one project's needs; change `project/`. A core gap is a foundry change.
 - `tests/workflow/core.test.mjs` fails if a core file names a project path.
+- **Upgrade:** in a worktree, `node scripts/upgrade.mjs <foundry repo> <version>` commits the core of foundry's release `v<version>`; then Pull requests. It stops, changing nothing, if a core file was edited locally.
 
 ## Brain (shared memory across agents and worktrees)
 `brain` is a separate branch. Every agent in every worktree reads and writes it through `scripts/brain.mjs`. It never touches main or your checkout.
@@ -144,6 +145,7 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
 ## Project
 foundry: the default template for AI-run project repos. You name and describe a project; foundry sets up the agent infrastructure (brain, worktrees, cross-review, merge gate, rules, starter tickets) so agents can plan and build it, specialising the infrastructure as they go. It never builds the project itself and knows no stacks. It is built with its own process, ticket by ticket.
 - Owner and sole git author: Asif.
+- **Release:** a PR bumps `version` in `foundry.json`; after it merges, tag that merge commit `v<version>` and push the tag. Upgrades read only these tags.
 
 ## Invariants (never violate)
 - **Infrastructure only:** a generated repo holds rules, plan, tickets, tooling and at most an empty project that builds. Never product code.
