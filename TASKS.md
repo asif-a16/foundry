@@ -14,3 +14,4 @@ Status: todo · doing · blocked · review · done.
 | P2-02 | New project from the template | P2-01 |  | todo |  |  |  |
 | P2-03 | End-to-end new-project test | P2-02 |  | todo |  |  |  |
 | P1-03 | Antigravity as a third harness |  |  | todo |  |  |  |
+| P1-04 | Core changes flow back to foundry | P1-01 |  | todo |  |  |  |
