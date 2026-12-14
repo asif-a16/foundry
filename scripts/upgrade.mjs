@@ -30,20 +30,24 @@ function upgrade(source, target) {
   const base = ref(current);
   const next = ref(target);
 
-  const trees = {};
-  const blobs = (rev) =>
-    (trees[rev] ??= new Map(git(["ls-tree", "-r", "-z", rev]).split("\0").filter(Boolean).map((e) => {
-      const [meta, p] = e.split("\t");
-      return [p, meta.split(" ")[2]];
-    })));
-  const agents = (rev) => git(["show", `${rev}:AGENTS.md`]);
-  const content = (rev, p) => (p === "AGENTS.md" ? corePart(agents(rev)) : blobs(rev).get(p) ?? null);
-
   const baseCore = new Set(manifest(base).core);
   const nextCore = new Set(manifest(next).core);
+  const paths = [...new Set([...baseCore, ...nextCore])];
+
+  // "<mode> <sha>" per core path, so a mode-only change (a hook's executable bit) counts too.
+  const trees = {};
+  const entries = (rev) =>
+    (trees[rev] ??= new Map(git(["ls-tree", "-z", rev, "--", ...paths]).split("\0").filter(Boolean).map((e) => {
+      const [meta, p] = e.split("\t");
+      const [mode, , sha] = meta.split(" ");
+      return [p, `${mode} ${sha}`];
+    })));
+  const agents = (rev) => git(["show", `${rev}:AGENTS.md`]);
+  const content = (rev, p) => (p === "AGENTS.md" ? corePart(agents(rev)) : entries(rev).get(p) ?? null);
+
   const changed = [];
   const edited = [];
-  for (const p of new Set([...baseCore, ...nextCore])) {
+  for (const p of paths) {
     // A file leaving core but kept in the release has moved to the project layer: it is the repo's now.
     if (!nextCore.has(p) && content(next, p)) continue;
     const local = content("HEAD", p);

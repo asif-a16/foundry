@@ -15,4 +15,4 @@
 
 ## Consequences
 - A generated repo can upgrade only from a version that was tagged: P2-02 creates repos from a release tag.
-- New project hooks in a release are not created by upgrade (upgrades never touch the project layer); core must tolerate their absence.
+- Upgrade never creates project files, and the core test requires every `project` path to exist, so a release must not add paths to `project` until a release can supply them another way.

@@ -2,7 +2,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -34,11 +34,12 @@ const commit = (dir, msg) => {
 const TMP = realpathSync.native(mkdtempSync(join(tmpdir(), "upgrade-test-")));
 const FOUNDRY = join(TMP, "foundry");
 const V1 = {
-  "foundry.json": manifest(1, ["scripts/a.sh", "scripts/old.sh", "scripts/moved.sh"]),
+  "foundry.json": manifest(1, ["scripts/a.sh", "scripts/old.sh", "scripts/moved.sh", "scripts/hook.sh"]),
   "AGENTS.md": agents("core rules v1", "foundry's own rules\n"),
   "scripts/a.sh": "a v1\n",
   "scripts/old.sh": "old\n",
   "scripts/moved.sh": "moved v1\n",
+  "scripts/hook.sh": "hook\n",
   "project/check.sh": "foundry checks\n",
 };
 before(() => {
@@ -48,12 +49,15 @@ before(() => {
   git(FOUNDRY, "tag", "v1");
   rmSync(join(FOUNDRY, "scripts/old.sh"));
   write(FOUNDRY, {
-    "foundry.json": manifest(2, ["scripts/a.sh", "scripts/new.sh"]),
+    "foundry.json": manifest(2, ["scripts/a.sh", "scripts/new.sh", "scripts/hook.sh"]),
     "AGENTS.md": agents("core rules v2", "foundry's own rules\n"),
     "scripts/a.sh": "a v2\n",
     "scripts/new.sh": "new\n",
     "scripts/moved.sh": "foundry's own moved\n",
   });
+  chmodSync(join(FOUNDRY, "scripts/hook.sh"), 0o755);
+  git(FOUNDRY, "add", "-A");
+  git(FOUNDRY, "update-index", "--chmod=+x", "scripts/hook.sh");
   commit(FOUNDRY, "v2");
   git(FOUNDRY, "tag", "v2");
 });
@@ -81,6 +85,7 @@ test("upgrade replaces only core files and AGENTS.md's core part, in one commit"
   assert.ok(!existsSync(join(repo, "scripts/old.sh")));
   assert.equal(read(repo, "project/check.sh"), "project checks\n");
   assert.equal(read(repo, "scripts/moved.sh"), "moved v1\n");
+  assert.match(git(repo, "ls-files", "-s", "scripts/hook.sh"), /^100755 /);
   assert.equal(git(repo, "status", "--porcelain", "--untracked-files=all"), "");
   assert.equal(git(repo, "log", "-1", "--format=%s"), "chore(core): upgrade foundry core to v2");
   assert.match(upgrade(repo, "2").stdout, /already matches/);
@@ -112,6 +117,7 @@ test("a local file where a new core file goes is reported, tracked or not", () =
 test("a failed commit leaves the repo as it was", () => {
   const repo = setup();
   write(repo, { ".git/hooks/pre-commit": "#!/bin/sh\nexit 1\n" });
+  chmodSync(join(repo, ".git/hooks/pre-commit"), 0o755); // git skips a hook that is not executable
   assert.equal(upgrade(repo, "2").status, 1);
   assert.equal(git(repo, "status", "--porcelain", "--untracked-files=all"), "");
   assert.equal(read(repo, "scripts/a.sh"), "a v1\n");
