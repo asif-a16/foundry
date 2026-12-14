@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-14 21:46Z · claude@claude/core-upstream-plan · closed F5 P1-02 · claude 2026-12-11 17:21Z · foundry.json version: PRs do not bump it; the release/upgrade step does (ADR 0001). Upgrade copies foundry.json core files and AGENTS.md above the '<!-- project:' marker only. — dropped: upgrade removed, core flows up instead (ADR 0003, PR #11)
 - 2026-12-14 21:34Z · claude@claude/p1-02-upgrade · @P1-02 merged PR #10: scripts/upgrade.mjs <foundry repo> <version> commits a foundry release's core (tags v<N>, ADR 0002). CI: foundry-windows runner now on the owner's PC; Linux jobs on ubuntu-latest (LINUX_RUNNER unset, old host wiped). No v1 tag yet (F6).
 - 2026-12-14 19:11Z · claude@main · @P1-01 PR #9 merged by owner; done.
 - 2026-12-11 17:21Z · claude@claude/p1-01-core-project-split · @P1-01 PR #9 ready for owner merge (guard files). Layout: foundry.json (core list + version), project/ hooks, AGENTS.md project part below marker. Tests of guarded scripts are now guard files.
