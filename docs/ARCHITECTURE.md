@@ -34,7 +34,8 @@ Decisions only; detail lives in tickets and code.
 - Creation ends with the repo pushed, the brain initialised and synced, and CI green.
 
 ## Upgrade
-- An `upgrade` command in a generated repo replaces core files with a newer foundry version, as a normal PR through the normal gates.
+- An `upgrade` command in a generated repo replaces core files with a foundry release, as a normal PR through the normal gates ([ADR 0002](decisions/0002-upgrade-from-release-tags.md)).
+- A release is a foundry tag `v<version>` on a commit whose `foundry.json` carries that version.
 
 ## CI
 - The check workflows run the project's CI setup (`project/ci`) before `check.sh`.
