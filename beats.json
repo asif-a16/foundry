@@ -35,7 +35,7 @@
  "P1-02": {
   "agent": "claude",
   "branch": "claude/p1-02-upgrade",
-  "text": "claimed",
-  "at": "2026-12-14T19:13:23.098Z"
+  "text": "P1-02: upgrade.mjs + tests",
+  "at": "2026-12-14T19:14:11.512Z"
  }
 }
