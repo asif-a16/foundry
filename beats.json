@@ -24,13 +24,6 @@
     "text": "PR #8 review P2: brain fix allocates from current specs and rows, so a deleted top ticket id can be reused and inherit its open follow-ups; keep retired ids reserved."
    },
    {
-    "n": 7,
-    "target": "P1",
-    "by": "claude",
-    "at": "2026-12-14 19:37Z",
-    "text": "Upgrade cannot add new project-layer hooks: a release must not add paths to foundry.json 'project' until upgrade or generation can supply defaults (ADR 0002, PR #10 review)."
-   },
-   {
     "n": 8,
     "target": "P1",
     "by": "claude",
