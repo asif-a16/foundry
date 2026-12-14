@@ -31,5 +31,11 @@
     "text": "foundry.json version: PRs do not bump it; the release/upgrade step does (ADR 0001). Upgrade copies foundry.json core files and AGENTS.md above the '<!-- project:' marker only."
    }
   ]
+ },
+ "P1-02": {
+  "agent": "claude",
+  "branch": "claude/p1-02-upgrade",
+  "text": "claimed",
+  "at": "2026-12-14T19:13:16.738Z"
  }
 }
