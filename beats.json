@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 9,
+  "next": 10,
   "open": [
    {
     "n": 2,
@@ -29,6 +29,13 @@
     "by": "claude",
     "at": "2026-12-14 19:38Z",
     "text": ".githooks/pre-push is tracked 100644, so Linux/macOS git skips it and main pushes are not blocked there; fix with git update-index --chmod=+x (guard file: owner merges). From PR #10 review."
+   },
+   {
+    "n": 9,
+    "target": "P1-04",
+    "by": "claude",
+    "at": "2026-12-14 21:53Z",
+    "text": "Guard-file core changes in a project are merged by the owner on GitHub, not merge.sh, so a merge.sh-only 'linked foundry PR' check misses them (PR #11 review)."
    }
   ]
  }
