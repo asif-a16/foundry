@@ -15,6 +15,6 @@
 - A foundry PR rather than an issue: the project agent already has the change and its reason, and foundry's cross-review and merge gate judge it like any other core change.
 
 ## Consequences
-- Supersedes [ADR 0002](0002-upgrade-from-release-tags.md) and the upgrade parts of [ADR 0001](0001-core-and-project-layers.md).
+- Supersedes [ADR 0002](0002-upgrade-from-release-tags.md) and the upgrade and version-stamp parts of [ADR 0001](0001-core-and-project-layers.md).
 - Projects created at different times carry different cores; a project never assumes it matches foundry's current core.
 - P1-04 builds the upward path; generation (P2-02) records where foundry lives for it.
