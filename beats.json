@@ -98,7 +98,7 @@
  "P2-02": {
   "agent": "claude",
   "branch": "claude/p2-02-new-project",
-  "text": "claimed",
-  "at": "2026-12-15T22:19:51.474Z"
+  "text": "P2-02: scripts/new.mjs written, testing local-only creation",
+  "at": "2026-12-15T22:23:47.254Z"
  }
 }
