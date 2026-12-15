@@ -13,6 +13,7 @@ Core and project layers are separate, and core improvements made in projects com
 - P1-01 Split core and project layers
 - P1-03 Antigravity as a third harness
 - P1-04 Core changes flow back to foundry
+- P1-05 Work from any machine
 
 ## P2: New projects
 From a name and a description to a private repo on the default template.
