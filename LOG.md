@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-15 21:32Z · claude@claude/p2-01-starter-tickets · Owner works from several machines: don't assume local env (runners, tools, PATH) matches the machine that ran something before.
 - 2026-12-15 21:31Z · claude@claude/p2-01-starter-tickets · @P2-01 PR #12 (starter specs in template/docs/tickets/) blocked only by foundry-windows runner: bash not on its PATH. Any PR's CI fails there until the owner fixes it.
 - 2026-12-14 22:05Z · claude@claude/core-upstream-plan · PR #11 merged (owner request): upgrade command removed. Projects own their core; core changes made in a project come back as a foundry PR (ADR 0003, new ticket P1-04). foundry.json drops version; P2-02 records 'base' (foundry commit).
 - 2026-12-14 21:46Z · claude@claude/core-upstream-plan · closed F7 P1 · claude 2026-12-14 19:37Z · Upgrade cannot add new project-layer hooks: a release must not add paths to foundry.json 'project' until upgrade or generation can supply defaults (ADR 0002, PR #10 review). — dropped: upgrade removed, core flows up instead (ADR 0003, PR #11)
