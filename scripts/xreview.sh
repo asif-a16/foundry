@@ -201,15 +201,16 @@ elif [ "$REVIEWER" = antigravity ]; then
   AGY_MODEL="gemini-4-neon-$EFFORT"
   MODEL_NOTE="$AGY_MODEL: $WHY"
   # Antigravity has no flag to skip workspace hooks, so it reviews a copy of main without them: a PR
-  # cannot change its reviewer. Deny rules hold in every mode and beat any allow rule the user set.
+  # cannot change its reviewer. Default mode, not plan (which asks for an outline, not a verdict); deny
+  # rules hold in every mode and beat any allow rule the user set, so nothing is written, run or fetched.
   # The prompt goes in a file: with the diff it can exceed the Windows command-line limit.
   WS="$(mktemp -d)"
   git fetch -q origin main
   git archive origin/main | tar -x -C "$WS"
   rm -f "$WS/.agents/hooks.json"
   printf '%s\n\n%s\n' "$PROMPT" "$DIFF" > "$WS/.xreview-prompt.md"
-  (cd "$WS" && agy -p "Follow the instructions in .xreview-prompt.md in this folder." --model "$AGY_MODEL" --mode plan \
-    --settings '{"permissions":{"deny":["write_file(*)","command(*)","mcp(*)","execute_url(*)","download_url(*)"]}}') > "$out" || true
+  (cd "$WS" && agy -p "Follow the instructions in .xreview-prompt.md in this folder." --model "$AGY_MODEL" \
+    --settings '{"agentMode":"","permissions":{"deny":["write_file(*)","command(*)","mcp(*)","read_url(*)","execute_url(*)"]}}') > "$out" || true
 else
   echo "reviewer: claude (author: $AUTHOR, $MODE checklist, default model and effort)"
   MODEL_NOTE="claude default model"

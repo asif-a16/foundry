@@ -5,7 +5,7 @@
 ## Decision
 - **Identity:** Claude Code is known by `CLAUDECODE`. Codex and Antigravity set no environment marker, so hooks pass `--as <agent>`. A command an agent types finds the nearest `codex` or `agy`/`antigravity` process among its ancestors, else `codex`, using the process list worktree pruning already reads. `worktree.mjs` asks `brain.mjs whoami`, so both decide the same way.
 - **Reviewer cycle:** Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex. If that harness is missing or signed out, the third reviews; if both are, a fresh session of the author's.
-- **Antigravity reviewer:** `agy -p` runs in a temporary copy of `origin/main` without `.agents/hooks.json`, in plan mode, with session deny rules for writes, commands, MCP tools and URL actions. It reads the prompt from a file there. Its model is pinned per effort level (`gemini-4-neon-<effort>`), and effort comes from the same size and risk rules as Codex.
+- **Antigravity reviewer:** `agy -p` runs in a temporary copy of `origin/main` without `.agents/hooks.json`, with session deny rules for writes, commands, MCP tools and URL reads and actions. It reads the prompt from a file there. Its model is pinned per effort level (`gemini-4-neon-<effort>`), and effort comes from the same size and risk rules as Codex.
 - **Shared `/work`:** the worker loop in AGENTS.md is the only text; `.claude/commands/work.md` and `.agents/skills/work/SKILL.md` just point to it.
 - **Antigravity hooks** run from `.agents/`, so they call `../scripts/hook.mjs` directly; Codex hooks need a launcher that finds the repo root first.
 

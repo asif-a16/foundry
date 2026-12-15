@@ -183,7 +183,7 @@ check "all signed out: nothing posted, fails"    '[ -z "$(who FAKE_REF=codex/x A
 git checkout -q main && echo rules > NEWER && git add NEWER && commit -m newer && git push -q origin main && git checkout -q claude/test || fails=1
 who FAKE_REF=codex/x >/dev/null
 check "antigravity: pinned model per effort, read-only, main's tip outside the repo, no workspace hooks, full prompt" \
-  'grep -q -- "--model gemini-4-neon-low --mode plan" "$bin/args" && grep -q "write_file(\*)\",\"command(\*)\",\"mcp(\*)" "$bin/args" \
+  'grep -qF -- "--model gemini-4-neon-low --settings {\"agentMode\":\"\",\"permissions\":{\"deny\":[\"write_file(*)\",\"command(*)\",\"mcp(*)\",\"read_url(*)\",\"execute_url(*)\"]}}" "$bin/args" \
    && grep -q "^Reviewer: antigravity (gemini-4-neon-low: " "$posted" \
    && case "$(cat "$bin/agy-cwd")" in "$repo"*) false;; esac && grep -qx NEWER "$bin/agy-ls" && ! grep -qx hooks "$bin/agy-ls" \
    && grep -q "^No what-ifs: " "$cap" && grep -q "^+two$" "$cap" && ! grep -q "^+rules$" "$cap"'

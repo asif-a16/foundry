@@ -102,10 +102,10 @@ function processes() {
 }
 
 // Codex and Antigravity set no environment marker, so the nearest of them above this process decides.
-export function harness() {
-  const procs = new Map((processes() || []).map((p) => [p.pid, p]));
+export function harness(list = processes() || [], start = process.ppid) {
+  const procs = new Map(list.map((p) => [p.pid, p]));
   // Bounded: a reused pid can close a cycle.
-  for (let pid = process.ppid, n = 0; procs.has(pid) && n < 64; pid = procs.get(pid).ppid, n++) {
+  for (let pid = start, n = 0; procs.has(pid) && n < 64; pid = procs.get(pid).ppid, n++) {
     const name = procs.get(pid).name.toLowerCase();
     if (name.startsWith("codex")) return "codex";
     if (/^(agy|antigravity)/.test(name)) return "antigravity";

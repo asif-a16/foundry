@@ -7,7 +7,7 @@ const fs_mkdir = (d) => mkdirSync(d, { recursive: true });
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { create, listWorktrees, prune, remove, slugify, treeProcesses } from "../../scripts/worktree.mjs";
+import { create, harness, listWorktrees, prune, remove, slugify, treeProcesses } from "../../scripts/worktree.mjs";
 
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 process.env.BRAIN_AGENT = "claude";
@@ -57,6 +57,14 @@ test("new names the branch after the harness that runs it", (t) => {
   delete env.CLAUDECODE;
   execFileSync(agy, [fileURLToPath(new URL("../../scripts/worktree.mjs", import.meta.url)), "new", "Side thing"], { cwd: root, env, stdio: "ignore" });
   assert.equal(git(join(root, ".trees", "side-thing"), "branch", "--show-current"), "antigravity/side-thing");
+});
+
+test("harness: the nearest codex or antigravity ancestor, else codex", () => {
+  const chain = (...names) => names.map((name, i) => ({ pid: i + 1, ppid: i + 2, name }));
+  assert.equal(harness(chain("node.exe", "bash.exe", "explorer.exe"), 1), "codex");
+  assert.equal(harness(chain("node", "agy", "codex"), 1), "antigravity");
+  assert.equal(harness(chain("node", "Antigravity.exe"), 1), "antigravity");
+  assert.equal(harness([{ pid: 1, ppid: 1, name: "node" }], 1), "codex"); // a pid cycle ends the walk
 });
 
 test("slugify makes human-readable folder names", () => {
