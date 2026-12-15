@@ -3,13 +3,6 @@
   "next": 21,
   "open": [
    {
-    "n": 2,
-    "target": "P1-03",
-    "by": "claude",
-    "at": "2026-12-09 19:02Z",
-    "text": "Document Antigravity hook timing in AGENTS.md; test that brain updates reach it before its next model call, including after tool use (PR #2 review)."
-   },
-   {
     "n": 3,
     "target": "P0",
     "by": "claude",

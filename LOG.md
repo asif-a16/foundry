@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-15 23:34Z · claude@claude/p1-03-antigravity-harness · closed F2 P1-03 · claude 2026-12-09 19:02Z · Document Antigravity hook timing in AGENTS.md; test that brain updates reach it before its next model call, including after tool use (PR #2 review). — done in PR #17: AGENTS.md documents watch before every Antigravity model call (PreInvocation); hooks.test.mjs checks a new log line reaches the PreInvocation hook
 - 2026-12-15 22:47Z · claude@claude/p2-03-p2-03-e2e-test · @P2-03 PR #16 merged: new.test.mjs is the offline end-to-end test (GIT_ALLOW_PROTOCOL=file, starter specs keep _TEMPLATE.md sections); new.mjs refuses names starting with '-'. F12, F18 closed.
 - 2026-12-15 22:45Z · claude@claude/p2-03-p2-03-e2e-test · closed F18 P2-03 · claude 2026-12-15 22:34Z · new.mjs repo-name regex allows a leading '-' (gh reads it as a flag); require an alphanumeric first char (PR #15 review). — done in PR #16: name must start alphanumeric; test refuses -demo
 - 2026-12-15 22:45Z · claude@claude/p2-03-p2-03-e2e-test · closed F12 P2-03 · claude 2026-12-15 21:30Z · Check generated ticket specs keep _TEMPLATE.md's section format (PR #12 review). — done in PR #16: test asserts starter specs keep _TEMPLATE.md sections
