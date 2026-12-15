@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 16,
+  "next": 17,
   "open": [
    {
     "n": 2,
@@ -78,6 +78,13 @@
     "by": "claude",
     "at": "2026-12-15 21:39Z",
     "text": "This machine has a hand-made runner in C:\\Users\\a\\actions-runner\\foundry, label foundry-ci-windows; old runner 'foundry-windows' (id 22) lacks bash. Replace both with the P1-05 command."
+   },
+   {
+    "n": 16,
+    "target": "P1-05",
+    "by": "claude",
+    "at": "2026-12-15 22:05Z",
+    "text": "Owner: repos must not depend on any one machine (tools, PATH, paths, or being online). Windows CI stays on the self-hosted runner foundry-ci-windows for now (owner 2026-12-15); P1-05 decides how CI stays green when no self-hosted machine is on."
    }
   ]
  }
