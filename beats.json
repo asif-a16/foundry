@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 18,
+  "next": 19,
   "open": [
    {
     "n": 2,
@@ -85,6 +85,13 @@
     "by": "claude",
     "at": "2026-12-15 22:14Z",
     "text": "Decide how a PR marks a core change upstream or local (label, body field or file) so the merge step can check it (PR #14 review)."
+   },
+   {
+    "n": 18,
+    "target": "P2-03",
+    "by": "claude",
+    "at": "2026-12-15 22:34Z",
+    "text": "new.mjs repo-name regex allows a leading '-' (gh reads it as a flag); require an alphanumeric first char (PR #15 review)."
    }
   ]
  },
