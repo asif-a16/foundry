@@ -29,10 +29,13 @@ Decisions only; detail lives in tickets and code.
 - `check-base` runs the gate with the base revision's guard files, so a PR cannot weaken its own check.
 
 ## Generation
-- A foundry command creates a repo from a name and a description: core, the default project layer and the starter tickets. Foundry holds no stack templates.
+- `node scripts/new.mjs <path> "<description>"` creates a repo from foundry's committed HEAD: core, the default project layer and `template/`. Foundry holds no stack templates.
+- The new `foundry.json` records `base`, that commit; outside local-only mode it must be on foundry's `origin/main`.
+- It refuses an existing folder or GitHub repo, and pushes only after the new repo's `check.sh` passes. `--origin <url>` pushes there instead of creating a private GitHub repo (local-only, for tests).
+- Owner actions it cannot do (`gh auth`, setup per machine, Codex hook trust, self-hosted runners) are printed.
 - The starter tickets specialise the repo: planning with the owner, then the stack's empty project, checks and CI in the project layer.
-- `template/` holds files only new repos get, at their paths there: the starter tickets. It sits outside foundry's own `docs/tickets/`, so foundry's board never syncs them.
-- Creation ends with the repo pushed, the brain initialised and synced, and CI green.
+- `template/` holds files only new repos get, at their paths there: the starter tickets, the plan docs and AGENTS.md's project part, with `{{name}}`, `{{description}}` and `{{owner}}` filled in. It sits outside foundry's own `docs/tickets/`, so foundry's board never syncs them.
+- Creation ends with the repo pushed and the brain initialised and synced. The first commit passes the new repo's `check.sh`; CI first runs on its first PR.
 
 ## Core changes from projects
 - A project owns its copy of core after creation; foundry never pushes changes into it ([ADR 0003](decisions/0003-core-changes-flow-up.md)).
