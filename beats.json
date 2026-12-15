@@ -108,5 +108,11 @@
     "text": "new.mjs records only base, not foundry's location: its origin URL can carry credentials. P1-04 decides how a project finds foundry (PR #15)."
    }
   ]
+ },
+ "P2-03": {
+  "agent": "claude",
+  "branch": "claude/p2-03-p2-03-e2e-test",
+  "text": "claimed",
+  "at": "2026-12-15T22:38:34.638Z"
  }
 }
