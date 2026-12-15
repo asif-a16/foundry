@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 19,
+  "next": 20,
   "open": [
    {
     "n": 2,
@@ -92,6 +92,13 @@
     "by": "claude",
     "at": "2026-12-15 22:34Z",
     "text": "new.mjs repo-name regex allows a leading '-' (gh reads it as a flag); require an alphanumeric first char (PR #15 review)."
+   },
+   {
+    "n": 19,
+    "target": "P2",
+    "by": "claude",
+    "at": "2026-12-15 22:34Z",
+    "text": "check.yml runs only on pull_request, so a new repo's CI first runs on P0-01's PR, not its first commit; decide whether to trigger CI on push to main (PR #15)."
    }
   ]
  },
