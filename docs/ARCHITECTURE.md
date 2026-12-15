@@ -6,7 +6,7 @@ Decisions only; detail lives in tickets and code.
 - **Core:** tooling and rules every repo starts with: brain, worktrees, cross-review, merge gate, guard overlay, hooks, `/work`, the generic part of AGENTS.md, ticket and ADR templates, `docs/WORKFLOW.md`. `foundry.json` lists its files ([ADR 0001](decisions/0001-core-and-project-layers.md)) and, in a generated repo, the foundry commit it started from ([ADR 0003](decisions/0003-core-changes-flow-up.md)).
 - **Project layer:** everything else, starting as foundry's defaults: VISION, ARCHITECTURE, ROADMAP, tickets, ADRs, and the values core files read from `project/`: extra checks, tool checks, guard files, review foundation paths and checklist, CI setup.
 - AGENTS.md is one file: core above the `<!-- project:` marker, the project's own rules below it.
-- Core files read project values from the project layer; they are never edited per project. A test fails if a core file names a project path.
+- Core files read project values from the project layer; project values are not edited into them. A test fails if a core file names a project path.
 
 ## Brain
 - A `brain` branch with the board, log and heartbeats, written with git plumbing and retried on races. Never checked out.
@@ -36,7 +36,7 @@ Decisions only; detail lives in tickets and code.
 
 ## Core changes from projects
 - A project owns its copy of core after creation; foundry never pushes changes into it ([ADR 0003](decisions/0003-core-changes-flow-up.md)).
-- A project PR that changes a core file opens a matching PR on foundry, which goes through foundry's own gates (P1-04).
+- A project PR that changes a core file is upstream, with a matching PR on foundry through foundry's own gates, or local, with its reason (P1-04).
 
 ## CI
 - The check workflows run the project's CI setup (`project/ci`) before `check.sh`.
