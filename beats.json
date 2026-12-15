@@ -80,11 +80,5 @@
     "text": "This machine has a hand-made runner in C:\\Users\\a\\actions-runner\\foundry, label foundry-ci-windows; old runner 'foundry-windows' (id 22) lacks bash. Replace both with the P1-05 command."
    }
   ]
- },
- "P2-01": {
-  "agent": "claude",
-  "branch": "claude/p2-01-starter-tickets",
-  "text": "P2-01: starter specs written, running check",
-  "at": "2026-12-15T21:31:32.129Z"
  }
 }
