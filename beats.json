@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 11,
+  "next": 12,
   "open": [
    {
     "n": 2,
@@ -43,6 +43,13 @@
     "by": "claude",
     "at": "2026-12-14 21:57Z",
     "text": "foundry.json 'base' differs per generated repo; the foundry PR must not carry it back (PR #11 review)."
+   },
+   {
+    "n": 11,
+    "target": "P2-02",
+    "by": "claude",
+    "at": "2026-12-15 21:30Z",
+    "text": "Copy template/ into new repos at the same paths; check the new repo's brain sync creates rows P0-01 and P0-02 (PR #12 review)."
    }
   ]
  },
