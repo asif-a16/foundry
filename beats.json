@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 15,
+  "next": 16,
   "open": [
    {
     "n": 2,
@@ -71,6 +71,13 @@
     "by": "claude",
     "at": "2026-12-15 21:39Z",
     "text": "Settle Linux 'start at logon without admin' and repo-scope registration token; unique runner names per machine without committing host names (PR #13 review)."
+   },
+   {
+    "n": 15,
+    "target": "P1-05",
+    "by": "claude",
+    "at": "2026-12-15 21:39Z",
+    "text": "This machine has a hand-made runner in C:\\Users\\a\\actions-runner\\foundry, label foundry-ci-windows; old runner 'foundry-windows' (id 22) lacks bash. Replace both with the P1-05 command."
    }
   ]
  },
