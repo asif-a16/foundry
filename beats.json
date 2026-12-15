@@ -94,5 +94,11 @@
     "text": "Decide how a PR marks a core change upstream or local (label, body field or file) so the merge step can check it (PR #14 review)."
    }
   ]
+ },
+ "P2-02": {
+  "agent": "claude",
+  "branch": "claude/p2-02-new-project",
+  "text": "claimed",
+  "at": "2026-12-15T22:19:44.954Z"
  }
 }
