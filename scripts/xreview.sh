@@ -171,8 +171,6 @@ fi
 # a large one reviewed at low effort drip-feeds findings over many rounds. Code is one level up.
 # Effort is the higher of this size level and the risk floor below.
 CODEX_MODEL="${CODEX_MODEL:-gpt-6.2-sol}"
-# Antigravity names a model per effort level: <model>-<effort>.
-AGY_MODEL="${AGY_MODEL:-gemini-4-neon}"
 SCOPE="$DIFF"; [ -n "$PREV_SHA" ] && SCOPE="$DELTA"
 CHANGED="$(grep -vE '^(\+\+\+|---) ' <<<"$SCOPE" | grep -cE '^[+-]' || true)"
 LEVEL=0; [ "$CHANGED" -ge 100 ] && LEVEL=1; [ "$CHANGED" -ge 500 ] && LEVEL=2
@@ -199,15 +197,19 @@ if [ "$REVIEWER" = codex ]; then
     -s read-only - -o "$out" >/dev/null || true
 elif [ "$REVIEWER" = antigravity ]; then
   echo "reviewer: antigravity (author: $AUTHOR, $MODE checklist, effort $EFFORT: $WHY)"
-  MODEL_NOTE="$AGY_MODEL-$EFFORT: $WHY"
-  # Antigravity has no flag to skip workspace hooks, so it reviews a copy of the base tree without them:
-  # a PR cannot change its reviewer. Headless runs cannot approve edits or commands, so it only reads.
+  # Antigravity names a model per effort level.
+  AGY_MODEL="gemini-4-neon-$EFFORT"
+  MODEL_NOTE="$AGY_MODEL: $WHY"
+  # Antigravity has no flag to skip workspace hooks, so it reviews a copy of main without them: a PR
+  # cannot change its reviewer. Deny rules hold in every mode and beat any allow rule the user set.
   # The prompt goes in a file: with the diff it can exceed the Windows command-line limit.
   WS="$(mktemp -d)"
-  git archive "$BASE_SHA" | tar -x -C "$WS"
+  git fetch -q origin main
+  git archive origin/main | tar -x -C "$WS"
   rm -f "$WS/.agents/hooks.json"
   printf '%s\n\n%s\n' "$PROMPT" "$DIFF" > "$WS/.xreview-prompt.md"
-  (cd "$WS" && agy -p "Follow the instructions in .xreview-prompt.md in this folder." --model "$AGY_MODEL-$EFFORT") > "$out" || true
+  (cd "$WS" && agy -p "Follow the instructions in .xreview-prompt.md in this folder." --model "$AGY_MODEL" --mode plan \
+    --settings '{"permissions":{"deny":["write_file(*)","command(*)","mcp(*)","execute_url(*)","download_url(*)"]}}') > "$out" || true
 else
   echo "reviewer: claude (author: $AUTHOR, $MODE checklist, default model and effort)"
   MODEL_NOTE="claude default model"

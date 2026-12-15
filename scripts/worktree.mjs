@@ -3,6 +3,7 @@
 // worktrees and their hanging processes first. Never deletes uncommitted or ignored files.
 //   node scripts/worktree.mjs new <feature name> [--ticket <id>] [--base <ref>] [--offline]
 //   node scripts/worktree.mjs list | prune | rm <feature>
+//   node scripts/worktree.mjs harness              codex or antigravity: the nearest one above this process
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -33,7 +34,13 @@ export function slugify(name) {
   return slug;
 }
 
-const agent = () => spawnSync(process.execPath, [fileURLToPath(new URL("brain.mjs", import.meta.url)), "whoami"], { encoding: "utf8" }).stdout.trim();
+// brain.mjs decides who the agent is, so branch prefixes and the board always agree.
+function agent(cwd) {
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL("brain.mjs", import.meta.url)), "whoami"], { cwd, encoding: "utf8" });
+  const who = (r.stdout || "").trim();
+  if (!who) throw new Error(`brain.mjs whoami failed: ${(r.stderr || "").trim()}`);
+  return who;
+}
 // Fold case only on case-insensitive filesystems.
 const fold = process.platform === "win32" || process.platform === "darwin" ? (p) => p.toLowerCase() : (p) => p;
 const same = (a, b) => fold(path.resolve(a)) === fold(path.resolve(b));
@@ -59,13 +66,14 @@ const managed = (root) => listWorktrees(root).filter((w) => same(path.dirname(w.
 // Owned: exe or cwd inside the tree. Windows can't delete an in-use folder, so there only the
 // command line remains; such a match is stopped only if it listens on a port (owner's call, PR #16).
 // null: the list could not be read, so no worktree's processes can be ruled out.
+// name: the image name (exe may be unreadable), for harness().
 function processes() {
   if (process.platform === "win32") {
     // Default output is the OEM code page, which maps chars like → and • to bytes 0x00-0x1F.
     const ps = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
       // Stop: a denied query otherwise exits 0 with blank output, which reads as "no processes".
       "$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; " +
-      "@(Get-CimInstance Win32_Process | ForEach-Object { @{ pid = $_.ProcessId; exe = \"$($_.ExecutablePath)\"; cmd = \"$($_.CommandLine)\" } }) | ConvertTo-Json -Compress"],
+      "@(Get-CimInstance Win32_Process | ForEach-Object { @{ pid = $_.ProcessId; ppid = $_.ParentProcessId; name = \"$($_.Name)\"; exe = \"$($_.ExecutablePath)\"; cmd = \"$($_.CommandLine)\" } }) | ConvertTo-Json -Compress"],
       { encoding: "utf8", maxBuffer: 64 << 20 });
     if (ps.status !== 0 || !ps.stdout.trim()) return null;
     try { return JSON.parse(ps.stdout).map((p) => ({ ...p, cwd: "" })); } catch { return null; }
@@ -73,9 +81,13 @@ function processes() {
   const link = (p) => { try { return readlinkSync(p).replace(/ \(deleted\)$/, ""); } catch { return ""; } };
   if (process.platform === "linux") {
     return readdirSync("/proc").filter((d) => /^\d+$/.test(d)).map((pid) => {
-      let cmd = "";
+      let cmd = "", stat = "";
       try { cmd = readFileSync(`/proc/${pid}/cmdline`, "utf8").replaceAll("\0", " "); } catch {}
-      return { pid: Number(pid), exe: link(`/proc/${pid}/exe`), cwd: link(`/proc/${pid}/cwd`), cmd };
+      try { stat = readFileSync(`/proc/${pid}/stat`, "utf8"); } catch {}
+      // stat is "pid (name) state ppid ...", and the name may hold spaces or parentheses.
+      const name = stat.slice(stat.indexOf("(") + 1, stat.lastIndexOf(")"));
+      const ppid = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]) || 0;
+      return { pid: Number(pid), ppid, name, exe: link(`/proc/${pid}/exe`), cwd: link(`/proc/${pid}/cwd`), cmd };
     });
   }
   const cwds = new Map();
@@ -84,9 +96,21 @@ function processes() {
     if (line.startsWith("p")) pid = Number(line.slice(1));
     else if (line.startsWith("n")) cwds.set(pid, line.slice(1));
   }
-  return (spawnSync("ps", ["-axo", "pid=,comm=,args="], { encoding: "utf8", maxBuffer: 64 << 20 }).stdout || "")
-    .split("\n").map((l) => l.trim().match(/^(\d+)\s+(\S+)\s+(.*)$/)).filter(Boolean)
-    .map(([, p, exe, cmd]) => ({ pid: Number(p), exe, cwd: cwds.get(Number(p)) || "", cmd }));
+  return (spawnSync("ps", ["-axo", "pid=,ppid=,comm=,args="], { encoding: "utf8", maxBuffer: 64 << 20 }).stdout || "")
+    .split("\n").map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/)).filter(Boolean)
+    .map(([, p, ppid, exe, cmd]) => ({ pid: Number(p), ppid: Number(ppid), name: path.basename(exe), exe, cwd: cwds.get(Number(p)) || "", cmd }));
+}
+
+// Codex and Antigravity set no environment marker, so the nearest of them above this process decides.
+export function harness() {
+  const procs = new Map((processes() || []).map((p) => [p.pid, p]));
+  // Bounded: a reused pid can close a cycle.
+  for (let pid = process.ppid, n = 0; procs.has(pid) && n < 64; pid = procs.get(pid).ppid, n++) {
+    const name = procs.get(pid).name.toLowerCase();
+    if (name.startsWith("codex")) return "codex";
+    if (/^(agy|antigravity)/.test(name)) return "antigravity";
+  }
+  return "codex";
 }
 
 function listeningPorts() {
@@ -251,7 +275,7 @@ export function create(name, { ticket, base = "origin/main", offline = false, cw
   mkdirSync(dir, { recursive: true });
   const target = path.join(dir, slug);
   if (isLink(target)) throw new Error(`${target} must not be a symlink or junction.`);
-  const branch = `${agent()}/${ticket ? `${ticket.toLowerCase()}-` : ""}${slug}`;
+  const branch = `${agent(cwd)}/${ticket ? `${ticket.toLowerCase()}-` : ""}${slug}`;
   const existing = listWorktrees(root).find((w) => same(w.path, target));
   if (existing) {
     if (existing.branch !== `refs/heads/${branch}`) throw new Error(`${target} already holds ${existing.branch || "a detached HEAD"}.`);
@@ -300,6 +324,7 @@ export function cli(argv = process.argv.slice(2)) {
   if (cmd === "new" && name) console.log(create(name, flags));
   else if (cmd === "rm" && name) console.log(remove(name));
   else if (cmd === "prune" && !name) console.log(prune(repoRoot()).join("\n") || "nothing stale");
+  else if (cmd === "harness" && !name) console.log(harness());
   else if (cmd === "list" && !name) {
     const root = repoRoot();
     for (const w of managed(root))

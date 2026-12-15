@@ -20,7 +20,7 @@
 //   node scripts/brain.mjs whoami                     agent name: claude, codex or antigravity
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const env = { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" };
@@ -54,27 +54,11 @@ const fetchRef = (b, timeout = 20000) => {
 };
 const read = (ref, path) => tryGit(["show", `${ref}:${path}`]);
 const branch = () => tryGit(["branch", "--show-current"]);
-// Claude Code sets CLAUDECODE. Codex and Antigravity set no marker, so the nearest of them among
-// this process's ancestors decides. Hooks pass --as, so the process walk runs only for typed commands.
-function ancestorHarness() {
-  let list = "";
-  try {
-    list = process.platform === "win32"
-      ? sh("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
-        'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.Name)" }'])
-      : sh("ps", ["-A", "-o", "pid=,ppid=,comm="]);
-  } catch {}
-  const procs = new Map(list.split("\n").map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.+)$/)).filter(Boolean)
-    .map(([, pid, ppid, name]) => [Number(pid), { ppid: Number(ppid), name: basename(name).toLowerCase() }]));
-  // Bounded: a reused pid can close a cycle.
-  for (let pid = process.ppid, n = 0; procs.has(pid) && n < 64; pid = procs.get(pid).ppid, n++) {
-    if (procs.get(pid).name.startsWith("codex")) return "codex";
-    if (/^(agy|antigravity)/.test(procs.get(pid).name)) return "antigravity";
-  }
-  return "codex";
-}
+// Claude Code sets CLAUDECODE; Codex and Antigravity are found among the ancestor processes. That is
+// slow on Windows, so hooks pass --as (their copy of this file has no worktree.mjs beside it).
 let me;
-const agent = () => (me ??= flags.as || process.env.BRAIN_AGENT || (process.env.CLAUDECODE ? "claude" : ancestorHarness()));
+const agent = () => (me ??= flags.as || process.env.BRAIN_AGENT || (process.env.CLAUDECODE ? "claude"
+  : sh(process.execPath, [fileURLToPath(new URL("worktree.mjs", import.meta.url)), "harness"])));
 const ticketOfBranch = (b = branch()) => (b.match(/(P\d+[a-z]?-\d+)/i) || [])[1]?.toUpperCase() || "";
 
 // --- Board table ------------------------------------------------------------------------------

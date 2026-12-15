@@ -4,7 +4,7 @@
 # re-review blocks only on the delta since the review this script stored (files reverted since then
 # included), and only if the head is a descendant and the base is unchanged; an incomplete record or
 # a PR comment alone never narrows scope; a stale head is waited out, from any checkout; the reviewer is
-# another signed-in harness when there is one, and Antigravity reviews the base tree without its hooks.
+# another signed-in harness when there is one, and Antigravity reviews main's tip without its hooks.
 set -uo pipefail
 root="$(git rev-parse --show-toplevel)"
 bin="$(mktemp -d)"; trap 'rm -rf "$bin"' EXIT
@@ -179,11 +179,14 @@ check "antigravity PR: claude reviews"           '[ "$(who FAKE_REF=antigravity/
 check "antigravity PR, claude signed out: codex" '[ "$(who FAKE_REF=antigravity/x CLAUDE_OUT=1)" = codex ]'
 check "codex PR, others signed out: fresh codex" '[ "$(who FAKE_REF=codex/x AGY_OUT=1 CLAUDE_OUT=1)" = codex ] && grep -q "fresh codex session" "$bin/err"'
 check "all signed out: nothing posted, fails"    '[ -z "$(who FAKE_REF=codex/x AGY_OUT=1 CLAUDE_OUT=1 CODEX_OUT=1)" ] && grep -q "no harness" "$bin/err"'
+# Main moves on after the PR branched: the reviewer reads main's rules, the diff stays the PR's own.
+git checkout -q main && echo rules > NEWER && git add NEWER && commit -m newer && git push -q origin main && git checkout -q claude/test || fails=1
 who FAKE_REF=codex/x >/dev/null
-check "antigravity: pinned model per effort, base tree outside the repo, no workspace hooks, full prompt" \
-  'grep -q -- "--model gemini-4-neon-low" "$bin/args" && grep -q "^Reviewer: antigravity (gemini-4-neon-low: " "$posted" \
-   && case "$(cat "$bin/agy-cwd")" in "$repo"*) false;; esac && grep -qx README "$bin/agy-ls" && ! grep -qx hooks "$bin/agy-ls" \
-   && grep -q "^No what-ifs: " "$cap" && grep -q "^+two$" "$cap"'
+check "antigravity: pinned model per effort, read-only, main's tip outside the repo, no workspace hooks, full prompt" \
+  'grep -q -- "--model gemini-4-neon-low --mode plan" "$bin/args" && grep -q "write_file(\*)\",\"command(\*)\",\"mcp(\*)" "$bin/args" \
+   && grep -q "^Reviewer: antigravity (gemini-4-neon-low: " "$posted" \
+   && case "$(cat "$bin/agy-cwd")" in "$repo"*) false;; esac && grep -qx NEWER "$bin/agy-ls" && ! grep -qx hooks "$bin/agy-ls" \
+   && grep -q "^No what-ifs: " "$cap" && grep -q "^+two$" "$cap" && ! grep -q "^+rules$" "$cap"'
 
 [ $fails = 0 ] || cat "$bin/err"
 exit $fails

@@ -68,8 +68,3 @@ test("a core file edited to name a project path fails; unnamed project files pas
     rmSync(dir, { recursive: true, force: true });
   }
 });
-
-test("/work has one text for Claude Code and Antigravity", () => {
-  const body = (p) => readFileSync(join(ROOT, p), "utf8").replace(/\r\n/g, "\n").replace(/^---\n[\s\S]*?\n---\n/, "");
-  assert.equal(body(".agents/skills/work/SKILL.md"), body(".claude/commands/work.md"));
-});

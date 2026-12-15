@@ -319,7 +319,6 @@ test("whoami: --as, BRAIN_AGENT, CLAUDECODE, then the nearest codex or antigravi
   assert.equal(whoami([agy]), "antigravity");
   assert.equal(whoami([codex]), "codex");
   assert.equal(whoami([agy, codex]), "codex");
-  assert.equal(whoami([]), "codex");
   assert.equal(whoami([agy], { CLAUDECODE: "1" }), "claude");
   assert.equal(whoami([agy], { BRAIN_AGENT: "claude" }), "claude");
   assert.equal(whoami([codex], {}, "--as", "antigravity"), "antigravity");

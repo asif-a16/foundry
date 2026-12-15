@@ -2,13 +2,13 @@
   "brain": {
     "SessionStart": [
       {
-        "command": "node -e \"const c=require('child_process');const t=c.execSync('git rev-parse --show-toplevel').toString().trim();process.exit(c.spawnSync(process.execPath,[t+'/scripts/hook.mjs',...process.argv.slice(1)],{stdio:'inherit'}).status??1)\" show --as antigravity --inject",
+        "command": "node ../scripts/hook.mjs show --as antigravity --inject",
         "timeout": 60
       }
     ],
     "PreInvocation": [
       {
-        "command": "node -e \"const c=require('child_process');const t=c.execSync('git rev-parse --show-toplevel').toString().trim();process.exit(c.spawnSync(process.execPath,[t+'/scripts/hook.mjs',...process.argv.slice(1)],{stdio:'inherit'}).status??1)\" watch --hook --as antigravity --inject",
+        "command": "node ../scripts/hook.mjs watch --hook --as antigravity --inject",
         "timeout": 15
       }
     ],
@@ -17,7 +17,7 @@
         "matcher": "",
         "hooks": [
           {
-            "command": "node -e \"const c=require('child_process');const t=c.execSync('git rev-parse --show-toplevel').toString().trim();process.exit(c.spawnSync(process.execPath,[t+'/scripts/hook.mjs',...process.argv.slice(1)],{stdio:'inherit'}).status??1)\" beat --hook --as antigravity --inject",
+            "command": "node ../scripts/hook.mjs beat --hook --as antigravity --inject",
             "timeout": 20
           }
         ]

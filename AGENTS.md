@@ -87,7 +87,7 @@ Claude Code and Antigravity: `/work`. **Codex:** follow these steps.
    - **Self-review** for bugs; fix every finding. Claude Code: `/code-review`. **Codex, Antigravity:** by hand, against `CODE_CHECKLIST` in `scripts/xreview.sh`.
    - **Quality pass:** simplify, de-duplicate, cut comments. Claude Code: `/simplify`. **Codex, Antigravity:** by hand. Cross-review blocks on what it misses: duplication, unused or speculative code, comments that restate code.
 5. Pull requests (below), ending merged. `log` the outcome in one line.
-6. Stop: one ticket per session (plus any fix ticket it waits on), so the next starts with a fresh context. Nothing claimable → `log "idle: queue empty"` and stop.
+6. Stop: one ticket per session (plus any fix ticket it waits on), so the next starts with a fresh context. Stop once it is merged or blocked; a fix ticket you filed is run, not a reason to stop, unless it needs the owner. Nothing claimable → `log "idle: queue empty"` and stop. End with one line: ticket, PR, status.
 - **New phase:** write its detailed ticket specs from `docs/tickets/_TEMPLATE.md` (PR), then `sync` after merge.
 - **Stale ticket** (no beat for 30+ min) → `log` a question before taking it over. Never take a ticket with an open PR.
 
