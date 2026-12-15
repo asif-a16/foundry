@@ -31,6 +31,7 @@ Decisions only; detail lives in tickets and code.
 ## Generation
 - A foundry command creates a repo from a name and a description: core, the default project layer and the starter tickets. Foundry holds no stack templates.
 - The starter tickets specialise the repo: planning with the owner, then the stack's empty project, checks and CI in the project layer.
+- `template/` holds files only new repos get, at their paths there: the starter tickets. It sits outside foundry's own `docs/tickets/`, so foundry's board never syncs them.
 - Creation ends with the repo pushed, the brain initialised and synced, and CI green.
 
 ## Core changes from projects
