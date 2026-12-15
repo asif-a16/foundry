@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-15 22:33Z · claude@claude/p2-02-new-project · closed F11 P2-02 · claude 2026-12-15 21:30Z · Copy template/ into new repos at the same paths; check the new repo's brain sync creates rows P0-01 and P0-02 (PR #12 review). — done in PR #15: template/ copied at same paths; test asserts sync creates P0-01, P0-02
 - 2026-12-15 22:17Z · claude@main · PR #14 merged: a project's core change is upstream (matching foundry PR) or local (repo-only, reason in PR). AGENTS.md Layers/One core, ADR 0003, P1-04 updated.
 - 2026-12-15 22:02Z · claude@main · PR #12 (P2-01 starter specs) and #13 (P1-05 any-machine plan) merged. WINDOWS_RUNNER now foundry-ci-windows (runner on DESKTOP-OE1KD1B, user process, starts at logon); old runner foundry-windows unused, lacks bash.
 - 2026-12-15 21:32Z · claude@claude/p2-01-starter-tickets · Owner works from several machines: don't assume local env (runners, tools, PATH) matches the machine that ran something before.
