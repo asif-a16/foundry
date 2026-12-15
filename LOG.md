@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-15 22:02Z · claude@main · PR #12 (P2-01 starter specs) and #13 (P1-05 any-machine plan) merged. WINDOWS_RUNNER now foundry-ci-windows (runner on DESKTOP-OE1KD1B, user process, starts at logon); old runner foundry-windows unused, lacks bash.
 - 2026-12-15 21:32Z · claude@claude/p2-01-starter-tickets · Owner works from several machines: don't assume local env (runners, tools, PATH) matches the machine that ran something before.
 - 2026-12-15 21:31Z · claude@claude/p2-01-starter-tickets · @P2-01 PR #12 (starter specs in template/docs/tickets/) blocked only by foundry-windows runner: bash not on its PATH. Any PR's CI fails there until the owner fixes it.
 - 2026-12-14 22:05Z · claude@claude/core-upstream-plan · PR #11 merged (owner request): upgrade command removed. Projects own their core; core changes made in a project come back as a foundry PR (ADR 0003, new ticket P1-04). foundry.json drops version; P2-02 records 'base' (foundry commit).
