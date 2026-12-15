@@ -112,7 +112,7 @@
  "P2-03": {
   "agent": "claude",
   "branch": "claude/p2-03-p2-03-e2e-test",
-  "text": "claimed",
-  "at": "2026-12-15T22:38:41.005Z"
+  "text": "P2-03: harden new.test.mjs (no network, spec sections, name check)",
+  "at": "2026-12-15T22:38:54.800Z"
  }
 }
