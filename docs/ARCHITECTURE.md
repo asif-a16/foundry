@@ -36,7 +36,7 @@ Decisions only; detail lives in tickets and code.
 
 ## Core changes from projects
 - A project owns its copy of core after creation; foundry never pushes changes into it ([ADR 0003](decisions/0003-core-changes-flow-up.md)).
-- A project PR that changes a core file opens a matching PR on foundry, which goes through foundry's own gates (P1-04).
+- A project PR that changes a core file is upstream, with a matching PR on foundry through foundry's own gates, or local, with its reason (P1-04).
 
 ## CI
 - The check workflows run the project's CI setup (`project/ci`) before `check.sh`.

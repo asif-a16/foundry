@@ -42,7 +42,7 @@ This repo's own rules (what it is, its invariants, its owner) are under Project,
 ## Layers
 - **Core:** the files `foundry.json` lists, and this file down to the Project marker. Every repo starts with foundry's core and then owns its copy; foundry never pushes changes into it. `base` in `foundry.json` is the foundry commit the repo was created from (foundry itself has none).
 - **Project layer:** everything else. Core files read this project's values from `project/`: `check.sh` (extra checks), `setup.sh` (extra tool checks), `guard.toml` (extra guard files), `review.sh` (extra foundation paths and review checklist), `ci/` (CI setup steps).
-- Never edit a core file for one project's needs; change `project/`. A core change helps every project, so it goes back to foundry too.
+- A project's own values go in `project/`. A core change is either upstream (it helps any project, so a matching foundry PR goes with it) or local (this repo only; the PR says why).
 - `tests/workflow/core.test.mjs` fails if a core file names a project path.
 
 ## Brain (shared memory across agents and worktrees)
@@ -147,7 +147,7 @@ foundry: the default template for AI-run project repos. You name and describe a 
 
 ## Invariants (never violate)
 - **Infrastructure only:** a generated repo holds rules, plan, tickets, tooling and at most an empty project that builds. Never product code.
-- **One core:** every generated repo starts with foundry's core. Project-specific values live only in the project layer, never edited into core files. Core improvements made in a project come back to foundry.
+- **One core:** every generated repo starts with foundry's core. Project values live in the project layer; a core change is upstream or local (Layers).
 - **Green from the first commit:** a generated repo passes its own `scripts/check.sh` and CI before any ticket starts.
 - **Gates are never weakened** to get a change through, in foundry or in what it generates.
 - **Generated repos are private** and carry no personal data beyond the git author.
