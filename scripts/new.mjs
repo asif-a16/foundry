@@ -24,7 +24,7 @@ function main() {
   if (!target || !description?.trim() || (i >= 0 && !origin)) throw new Error('Usage: node scripts/new.mjs <path> "<description>" [--origin <git url>]');
   const dir = path.resolve(target);
   const name = path.basename(dir);
-  if (!/^[A-Za-z0-9._-]+$/.test(name)) throw new Error(`"${name}" is not a usable repo name: letters, digits, . _ - only.`);
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) throw new Error(`"${name}" is not a usable repo name: letters, digits, . _ - only, starting with a letter or digit.`);
   if (existsSync(dir)) throw new Error(`${dir} exists; refusing to overwrite it.`);
 
   const foundry = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
