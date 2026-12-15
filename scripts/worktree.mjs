@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ID = /^P\d+[a-z]?-\d+$/i;
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
@@ -33,7 +33,7 @@ export function slugify(name) {
   return slug;
 }
 
-const agent =() => process.env.BRAIN_AGENT || (process.env.CLAUDECODE ? "claude" : "codex");
+const agent = () => spawnSync(process.execPath, [fileURLToPath(new URL("brain.mjs", import.meta.url)), "whoami"], { encoding: "utf8" }).stdout.trim();
 // Fold case only on case-insensitive filesystems.
 const fold = process.platform === "win32" || process.platform === "darwin" ? (p) => p.toLowerCase() : (p) => p;
 const same = (a, b) => fold(path.resolve(a)) === fold(path.resolve(b));

@@ -3,7 +3,8 @@
 # the patch from git at those pinned commits; the first review is full and asks for every P0/P1; a
 # re-review blocks only on the delta since the review this script stored (files reverted since then
 # included), and only if the head is a descendant and the base is unchanged; an incomplete record or
-# a PR comment alone never narrows scope; a stale head is waited out, from any checkout.
+# a PR comment alone never narrows scope; a stale head is waited out, from any checkout; the reviewer is
+# another signed-in harness when there is one, and Antigravity reviews the base tree without its hooks.
 set -uo pipefail
 root="$(git rev-parse --show-toplevel)"
 bin="$(mktemp -d)"; trap 'rm -rf "$bin"' EXIT
@@ -20,20 +21,35 @@ case "$*" in
   "pr comment"*)          for a; do f="$a"; done; cat "$f" > "$POSTED" ;;
 esac
 EOF
-# Fake reviewer: records the prompt it was given and passes.
+# Fake reviewers: record the prompt they were given and pass. *_OUT=1 signs one out.
 cat > "$bin/codex" <<'EOF'
 #!/usr/bin/env bash
+[ "$1" = login ] && { [ -z "${CODEX_OUT:-}" ]; exit; }
 cat > "$CAPTURE"; echo "$*" > "$ARGS"
 for a; do out="$a"; done
 echo "Cross-review: PASS" > "$out"
 EOF
-chmod +x "$bin/gh" "$bin/codex"
+# claude and agy get their own folder: the real ones may be on PATH, so choice tests use a minimal PATH.
+mkdir "$bin/h"
+cat > "$bin/h/claude" <<'EOF'
+#!/usr/bin/env bash
+[ "$1" = auth ] && { [ -z "${CLAUDE_OUT:-}" ]; exit; }
+cat > "$CAPTURE"; echo "Cross-review: PASS"
+EOF
+cat > "$bin/h/agy" <<'EOF'
+#!/usr/bin/env bash
+[ "$1" = login ] && { [ -z "${AGY_OUT:-}" ]; exit; }
+cp .xreview-prompt.md "$CAPTURE"; echo "$*" > "$ARGS"; pwd > "$BIN_DIR/agy-cwd"
+ls -A > "$BIN_DIR/agy-ls"; [ -e .agents/hooks.json ] && echo hooks >> "$BIN_DIR/agy-ls"
+echo "Cross-review: PASS"
+EOF
+chmod +x "$bin/gh" "$bin/codex" "$bin/h/claude" "$bin/h/agy"
 
 # A throwaway repo, so review state never lands in the real .git.
 repo="$bin/repo"; git init -q -b main "$repo"; cd "$repo"; git config core.autocrlf false
 git remote add origin "$repo"
 commit() { git -c user.name=t -c user.email=t@t commit -q "$@"; }
-echo old > README; git add .; commit -m old; old="$(git rev-parse HEAD)"
+mkdir .agents; echo '{}' > .agents/hooks.json; echo old > README; git add .; commit -m old; old="$(git rev-parse HEAD)"
 echo base > README; commit -am base; base="$(git rev-parse HEAD)"
 git checkout -q -b claude/test
 mkdir docs; echo one > docs/x.md; echo check > docs/y.md; git add .; commit -m one; c1="$(git rev-parse HEAD)"
@@ -60,7 +76,7 @@ check "code change"   '[ "$(mode "fx/lib.rs")" = code ]'
 cap="$bin/prompt"; posted="$bin/posted"
 review() { # prior PR comment, extra env...
   rm -f "$bin/state"
-  env PATH="$bin:$PATH" CODEX_BIN="$bin/codex" CAPTURE="$cap" ARGS="$bin/args" POSTED="$posted" STATE="$bin/state" \
+  env PATH="$bin:$PATH" BIN_DIR="$bin" CODEX_BIN="$bin/codex" CAPTURE="$cap" ARGS="$bin/args" POSTED="$posted" STATE="$bin/state" \
     FAKE_REVIEW="$1" "${@:2}" bash "${XR:-$root/scripts/xreview.sh}" 5 >/dev/null 2>"$bin/err"
 }
 
@@ -149,6 +165,25 @@ git checkout -q -b claude/project "$base" || fails=1
 mkdir -p project; echo "# tools" > project/setup.sh; git add .; commit -m c10; c10="$(git rev-parse HEAD)"
 rm -f "$state"; review "" FAKE_HEAD="$c10"
 check "project/ change: security checklist and high effort" '[ "$(effort)" = high ] && grep -q "^Scripts, hooks or CI changed" "$cap"'
+
+# Reviewer choice: Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex; then the
+# third harness; then a fresh session of the author's. Signed out counts as missing.
+git checkout -q claude/test || fails=1
+minimal="$bin:$bin/h:/usr/bin:/bin:$(dirname "$(command -v git)")"
+who() { rm -f "$state" "$posted"; review "" FAKE_HEAD="$c2" PATH="$minimal" "$@"; sed -n 's/^Reviewer: \([a-z]*\) .*/\1/p' "$posted" 2>/dev/null; }
+check "claude PR: codex reviews"                 '[ "$(who FAKE_REF=claude/x)" = codex ]'
+check "claude PR, codex signed out: antigravity" '[ "$(who FAKE_REF=claude/x CODEX_OUT=1)" = antigravity ]'
+check "codex PR: antigravity reviews"            '[ "$(who FAKE_REF=codex/x)" = antigravity ]'
+check "codex PR, agy signed out: claude"         '[ "$(who FAKE_REF=codex/x AGY_OUT=1)" = claude ]'
+check "antigravity PR: claude reviews"           '[ "$(who FAKE_REF=antigravity/x)" = claude ]'
+check "antigravity PR, claude signed out: codex" '[ "$(who FAKE_REF=antigravity/x CLAUDE_OUT=1)" = codex ]'
+check "codex PR, others signed out: fresh codex" '[ "$(who FAKE_REF=codex/x AGY_OUT=1 CLAUDE_OUT=1)" = codex ] && grep -q "fresh codex session" "$bin/err"'
+check "all signed out: nothing posted, fails"    '[ -z "$(who FAKE_REF=codex/x AGY_OUT=1 CLAUDE_OUT=1 CODEX_OUT=1)" ] && grep -q "no harness" "$bin/err"'
+who FAKE_REF=codex/x >/dev/null
+check "antigravity: pinned model per effort, base tree outside the repo, no workspace hooks, full prompt" \
+  'grep -q -- "--model gemini-4-neon-low" "$bin/args" && grep -q "^Reviewer: antigravity (gemini-4-neon-low: " "$posted" \
+   && case "$(cat "$bin/agy-cwd")" in "$repo"*) false;; esac && grep -qx README "$bin/agy-ls" && ! grep -qx hooks "$bin/agy-ls" \
+   && grep -q "^No what-ifs: " "$cap" && grep -q "^+two$" "$cap"'
 
 [ $fails = 0 ] || cat "$bin/err"
 exit $fails

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Shared brain for every agent (Claude Code, Codex) in every worktree. Ticket status, log and
+// Shared brain for every agent (Claude Code, Codex, Antigravity) in every worktree. Ticket status, log and
 // heartbeats live on the `brain` branch, written with git plumbing: no checkout, no worktree,
 // retried when another agent pushed first. Ticket specs stay on main (docs/tickets/, via PR).
 //
@@ -17,9 +17,10 @@
 //   node scripts/brain.mjs watch [--force]            new log lines, shared-doc changes, PR conflicts
 //   node scripts/brain.mjs close-merged               review tickets whose PR merged -> done
 //   node scripts/brain.mjs init                       create the brain branch (once)
+//   node scripts/brain.mjs whoami                     agent name: claude, codex or antigravity
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const env = { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" };
@@ -53,8 +54,27 @@ const fetchRef = (b, timeout = 20000) => {
 };
 const read = (ref, path) => tryGit(["show", `${ref}:${path}`]);
 const branch = () => tryGit(["branch", "--show-current"]);
-// Codex sets no marker we can rely on; Claude Code sets CLAUDECODE.
-const agent = () => flags.as || process.env.BRAIN_AGENT || (process.env.CLAUDECODE ? "claude" : "codex");
+// Claude Code sets CLAUDECODE. Codex and Antigravity set no marker, so the nearest of them among
+// this process's ancestors decides. Hooks pass --as, so the process walk runs only for typed commands.
+function ancestorHarness() {
+  let list = "";
+  try {
+    list = process.platform === "win32"
+      ? sh("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+        'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.Name)" }'])
+      : sh("ps", ["-A", "-o", "pid=,ppid=,comm="]);
+  } catch {}
+  const procs = new Map(list.split("\n").map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.+)$/)).filter(Boolean)
+    .map(([, pid, ppid, name]) => [Number(pid), { ppid: Number(ppid), name: basename(name).toLowerCase() }]));
+  // Bounded: a reused pid can close a cycle.
+  for (let pid = process.ppid, n = 0; procs.has(pid) && n < 64; pid = procs.get(pid).ppid, n++) {
+    if (procs.get(pid).name.startsWith("codex")) return "codex";
+    if (/^(agy|antigravity)/.test(procs.get(pid).name)) return "antigravity";
+  }
+  return "codex";
+}
+let me;
+const agent = () => (me ??= flags.as || process.env.BRAIN_AGENT || (process.env.CLAUDECODE ? "claude" : ancestorHarness()));
 const ticketOfBranch = (b = branch()) => (b.match(/(P\d+[a-z]?-\d+)/i) || [])[1]?.toUpperCase() || "";
 
 // --- Board table ------------------------------------------------------------------------------
@@ -291,7 +311,7 @@ const commands = {
 
   claim() {
     const id = (pos[0] || "").toUpperCase();
-    if (!ID.test(id)) fail("Usage: claim <id> [--as claude|codex]");
+    if (!ID.test(id)) fail("Usage: claim <id> [--as claude|codex|antigravity]");
     const b = branch();
     editBoard(`chore: claim ${id}`, (t) => {
       const r = row(t, id);
@@ -385,7 +405,7 @@ const commands = {
     // Must be quiet, fast and never fail.
     try {
       let sid = "default";
-      if (flags.hook) try { sid = JSON.parse(readFileSync(0, "utf8")).session_id || sid; } catch {}
+      if (flags.hook) try { const h = JSON.parse(readFileSync(0, "utf8")); sid = h.session_id || h.conversationId || sid; } catch {}
       const s = readState()[sid] || {};
       const save = (v) => writeState({ ...readState(), [sid]: v });
       const say = (text) => console.log(flags.post ? JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: text } }) : text);
@@ -410,6 +430,8 @@ const commands = {
     } catch {}
   },
 
+  whoami() { console.log(agent()); },
+
   "close-merged"() {
     fetchRef(BRAIN);
     const hits = parse(read(`origin/${BRAIN}`, "TASKS.md")).rows
@@ -423,5 +445,5 @@ const commands = {
   },
 };
 
-if (!commands[cmd]) fail(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(1, 19).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+if (!commands[cmd]) fail(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(1, 20).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
 commands[cmd]();

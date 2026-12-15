@@ -1,6 +1,7 @@
-// Hook entry (Claude Code and Codex): runs origin/main's brain.mjs so fixes reach every worktree without a rebase.
+// Hook entry for every harness: runs origin/main's brain.mjs so fixes reach every worktree without a rebase.
 // Falls back to this branch's copy when origin/main has none.
-//   node scripts/hook.mjs <brain.mjs args...>
+//   node scripts/hook.mjs <brain.mjs args...> [--inject]
+// --inject: Antigravity reads stdout as JSON, so text becomes a system message and silence becomes {}.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -21,5 +22,11 @@ try {
   }
   script = target;
 } catch {}
-const r = spawnSync(process.execPath, [script, ...process.argv.slice(2)], { stdio: "inherit" });
+const inject = process.argv.includes("--inject");
+const args = process.argv.slice(2).filter((a) => a !== "--inject");
+const r = spawnSync(process.execPath, [script, ...args], { stdio: ["inherit", inject ? "pipe" : "inherit", "inherit"], encoding: "utf8" });
+if (inject) {
+  const text = (r.stdout || "").trim();
+  console.log(JSON.stringify(text ? { injectSteps: [{ systemMessage: { systemMessage: text } }] } : {}));
+}
 process.exit(r.status ?? 1);

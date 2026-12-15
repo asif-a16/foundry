@@ -20,7 +20,8 @@ Decisions only; detail lives in tickets and code.
 
 ## Harnesses
 - Claude Code, Codex and Google Antigravity are equal: each reads AGENTS.md, runs the brain hooks, authors and reviews. Claude Code and Antigravity have `/work`; Codex follows the worker loop by hand.
-- A PR is reviewed by a harness other than its author's when one is available, else by a fresh session of the author's.
+- A PR is reviewed by a harness other than its author's when one is available, else by a fresh session of the author's. Each harness has a preferred reviewer, in a cycle, so all three review ([ADR 0004](decisions/0004-third-harness.md)).
+- Hooks name their harness; `brain.mjs` and `worktree.mjs` otherwise identify Codex and Antigravity from their ancestor processes (ADR 0004).
 
 ## Gates
 - `check.sh` is the merge gate, locally and in CI.
