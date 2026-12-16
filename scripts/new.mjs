@@ -4,7 +4,7 @@
 // The folder name is the project and GitHub repo name. --origin pushes there instead of creating a
 // private GitHub repo (local-only, for tests).
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -61,6 +61,13 @@ function main() {
     }
     run("git", ["init", "-q", "-b", "main"], dir);
     run("git", ["add", "-A"], dir);
+    // writeFileSync drops modes; git hooks run only when executable. The index needs it too where
+    // git ignores file modes (Windows).
+    for (const [mode, p] of out("git", ["ls-tree", "-r", "--format=%(objectmode) %(path)", "HEAD"], foundry).split("\n").map((l) => l.split(" ")))
+      if (mode === "100755" && p in files) {
+        chmodSync(path.join(dir, p), 0o755);
+        run("git", ["update-index", "--chmod=+x", "--", p], dir);
+      }
     run("git", ["commit", "-q", "-m", `chore: create ${name} from foundry ${base.slice(0, 7)}`], dir);
     run("bash", ["scripts/check.sh"], dir, { inherit: true });
     if (origin) run("git", ["remote", "add", "origin", origin], dir);
