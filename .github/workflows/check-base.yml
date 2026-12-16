@@ -38,7 +38,6 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          git fetch -q origin "$HEAD_SHA"
           cp scripts/guard.sh "$RUNNER_TEMP/guard.sh"
           bash "$RUNNER_TEMP/guard.sh" overlay "$BASE" "$HEAD_SHA"
           git status --short

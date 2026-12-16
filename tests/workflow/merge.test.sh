@@ -10,6 +10,7 @@ cat > "$work/bin/gh" <<'EOF'
 case "$*" in
   "pr view"*state,isDraft*) echo "OPEN false ${FAKE_MERGEABLE:-MERGEABLE} $(git rev-parse "origin/$FAKE_BRANCH") $FAKE_BRANCH" ;;
   "pr view"*comments*)      printf '%b\n' "$FAKE_REVIEW" ;;
+  "pr view"*body*)          printf '%b\n' "${FAKE_BODY:-}" ;;
   "pr checks"*--watch*)     exit 0 ;;
   "pr checks"*)             echo "$FAKE_CI" ;;
   "pr merge"*)              echo "MERGE CALLED" ;;
@@ -54,6 +55,8 @@ expect "stale review"   feature "older commit"         FAKE_REVIEW="Cross-review
 expect "conflicts"      feature "conflicts with main"  FAKE_MERGEABLE=CONFLICTING FAKE_REVIEW="$(pass feature)" FAKE_CI=pass
 expect "ci failed"      feature "CI check is fail"     FAKE_REVIEW="$(pass feature)" FAKE_CI=fail
 expect "all green"      feature "MERGE CALLED"         FAKE_REVIEW="$(pass feature)" FAKE_CI=pass
+expect "core mark as reviewed" feature "MERGE CALLED"  FAKE_REVIEW="$(pass feature)\nReviewed mark: Core: local: ours" FAKE_BODY="x\r\nCore: local: ours\r" FAKE_CI=pass
+expect "core mark changed"     feature "Core: line changed" FAKE_REVIEW="$(pass feature)\nReviewed mark: Core: upstream u" FAKE_BODY="Core: local: ours" FAKE_CI=pass
 expect "own merge.sh without the guard check" own-merge "touches guard files (scripts/merge.sh)" FAKE_REVIEW="$(pass own-merge)" FAKE_CI=pass
 expect "path removed from own guard list"     guard-list "touches guard files (guard.toml#guard scripts/check.sh)" FAKE_REVIEW="$(pass guard-list)" FAKE_CI=pass
 expect "project guard file"                  project-gate "touches guard files (fx/gate.sh)" FAKE_REVIEW="$(pass project-gate)" FAKE_CI=pass

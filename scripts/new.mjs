@@ -3,18 +3,11 @@
 //   node scripts/new.mjs <path> "<description>" [--origin <git url>]
 // The folder name is the project and GitHub repo name. --origin pushes there instead of creating a
 // private GitHub repo (local-only, for tests).
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { corePart } from "./upstream.mjs";
+import { corePart, run } from "./upstream.mjs";
 
-function run(cmd, args, cwd, { optional = false, inherit = false } = {}) {
-  const r = spawnSync(cmd, args, { cwd, encoding: "utf8", stdio: inherit ? "inherit" : "pipe" });
-  if (r.error) throw r.error;
-  if (r.status !== 0 && !optional) throw new Error(`${cmd} ${args.join(" ")} failed${inherit ? "" : `:\n${r.stderr.trim()}`}`);
-  return r;
-}
 const out = (cmd, args, cwd) => run(cmd, args, cwd).stdout.trim();
 
 function main() {
@@ -42,8 +35,9 @@ function main() {
 
   const show = (p) => run("git", ["show", `HEAD:${p}`], foundry).stdout;
   const base = out("git", ["rev-parse", "HEAD"], foundry);
-  // Where scripts/upstream.mjs sends core changes: a GitHub owner/name (in local-only mode, a path), never a URL that may hold credentials.
-  const home = origin ? foundry : out("gh", ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"], foundry);
+  // Where scripts/upstream.mjs sends core changes: a GitHub owner/name, never a URL that may hold credentials.
+  // Local-only repos (tests) record none, so no machine path is committed.
+  const home = origin ? undefined : out("gh", ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"], foundry);
   const manifest = JSON.parse(show("foundry.json"));
   const fill = (s) => s.replace(/\{\{(name|description|owner)\}\}/g, (_, k) => ({ name, description, owner })[k]);
   const files = Object.fromEntries([...manifest.core, ...manifest.project].map((p) => [p, show(p)]));

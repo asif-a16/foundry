@@ -112,7 +112,7 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
    - Title in commit format.
    - Body: ticket ID, a simple high-level overview of what the PR introduces and why (2–5 bullets, one plain line each).
    - No implementation detail, review history or test logs; those live in code, the ticket and the brain log. No attribution footer.
-   - Changes a core file in a repo made from foundry? Upstream: `node scripts/upstream.mjs open <n> "<title>" "<reason>"` opens the matching foundry PR and adds `Core: upstream <url>` to this body. Its title and reason are about the core change only: foundry is public. Local: add the line `Core: local: <why only this repo>`. check-base fails until one is there; after later core changes, re-run `open` and close the old foundry PR.
+   - Changes a core file in a repo made from foundry? Upstream: `node scripts/upstream.mjs open <n> "<title>" "<reason>"` opens the matching foundry PR and adds `Core: upstream <url>` to this body. Its title and reason are about the core change only: foundry is public, the project is not. Local: add the line `Core: local: <why only this repo>`. Exactly one `Core:` line; check-base fails until it is there. After later core changes, re-run `open` and close the old foundry PR. Changing the line needs a new cross-review.
 4. `node scripts/brain.mjs set <id> review --pr <n>`.
 5. **Cross-review by another harness:** `bash "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/scripts/xreview.sh" <n>`. It posts a PR comment.
    - This runs the root checkout's copy (main), never the PR's: a PR must not edit the reviewer that reviews it.
