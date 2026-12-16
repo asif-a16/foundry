@@ -18,4 +18,4 @@
 ## Consequences
 - Supersedes [ADR 0002](0002-upgrade-from-release-tags.md) and the upgrade and version-stamp parts of [ADR 0001](0001-core-and-project-layers.md).
 - Projects created at different times carry different cores; a project never assumes it matches foundry's current core.
-- P1-04 builds the upward path; generation (P2-02) records where foundry lives for it.
+- The upward path stays by hand: the agent opens the foundry PR with gh. A tool and merge gate for it (P1-04) were dropped as more machinery than a template should carry.
