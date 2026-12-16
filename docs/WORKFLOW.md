@@ -63,4 +63,5 @@ Why the workflow in `AGENTS.md` is shaped as it is.
 - the latest review says PASS;
 - the review is for the exact latest commit (a review of old code doesn't count);
 - CI is green;
-- there are no conflicts.
+- there are no conflicts;
+- it changes no guard or UI file. The owner merges those by hand: UI needs a human look.

@@ -41,7 +41,7 @@ This repo's own rules (what it is, its invariants, its owner) are under Project,
 
 ## Layers
 - **Core:** the files `foundry.json` lists, and this file down to the Project marker. Every repo starts with foundry's core and then owns its copy; foundry never pushes changes into it. `base` in `foundry.json` is the foundry commit the repo was created from (foundry itself has none).
-- **Project layer:** everything else. Core files read this project's values from `project/`: `check.sh` (extra checks), `setup.sh` (extra tool checks), `guard.toml` (extra guard files), `review.sh` (extra foundation paths and review checklist), `ci/` (CI setup steps).
+- **Project layer:** everything else. Core files read this project's values from `project/`: `check.sh` (extra checks), `setup.sh` (extra tool checks), `guard.toml` (extra guard files and UI paths), `review.sh` (extra foundation paths and review checklist), `ci/` (CI setup steps).
 - A project's own values go in `project/`. A core change is either upstream (it helps any project, so a matching foundry PR goes with it) or local (this repo only; the PR says why).
 - `tests/workflow/core.test.mjs` fails if a core file names a project path.
 
@@ -120,7 +120,7 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
 6. BLOCKING → fix, push, re-run. Still BLOCKING after 5 rounds → `set <id> blocked --q "..."` for the human.
    - Before merging, `followup add` each P2/P3 follow-up from the reviews, against the ticket or phase it belongs to. PR comments get lost.
 7. `bash scripts/merge.sh <n>` merges only with a PASS review of the head commit, green CI and no conflicts. The ticket goes `done` automatically.
-   - It refuses any PR touching a guard file (`guard.toml` lists them). Hand it to the owner: `set <id> blocked --q "guard-file PR #<n>: owner merges by hand"`. Never weaken a check to get past it.
+   - It refuses any PR touching a guard file or a UI file (`guard.toml` lists both). Hand it to the owner: `set <id> blocked --q "guard-file PR #<n>: owner merges by hand"` (or "UI PR"). Never weaken a check to get past it.
 
 ## Git
 - Never credit Claude, Anthropic, Codex, OpenAI, Antigravity, Gemini or Google in commits or PRs: no `Co-Authored-By`, no "Generated with". The owner (Project) is the sole author.

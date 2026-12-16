@@ -3,10 +3,19 @@
 #   bash scripts/guard.sh files <rev>             # print the guard list
 #   bash scripts/guard.sh overlay <base> <rev>    # check out <rev> with <base>'s guard files
 
-# Quoted entries of the [guard] sections of guard.toml and project/guard.toml at revision $1.
-guard_files() {
-  { git show "$1:guard.toml"; git show "$1:project/guard.toml" 2>/dev/null || true; } | awk '/^\[/{on=($0=="[guard]"); next} on && !/^[[:space:]]*#/' \
+# Quoted entries of the [$2] sections of guard.toml and project/guard.toml at revision $1.
+entries() {
+  { git show "$1:guard.toml"; git show "$1:project/guard.toml" 2>/dev/null || true; } | awk -v s="[$2]" '/^\[/{on=($0==s); next} on && !/^[[:space:]]*#/' \
     | grep -o '"[^"]*"' | tr -d '"'
+}
+guard_files() { entries "$1" guard; }
+
+# Files changed from $2 to $3 that match a [ui] glob at revision $1.
+ui_touched() {
+  local f p pats; mapfile -t pats < <(entries "$1" ui)
+  git diff --no-renames --name-only "$2" "$3" | while read -r f; do
+    for p in "${pats[@]}"; do [[ "$f" == $p ]] && { echo "$f"; break; }; done
+  done
 }
 
 # Lines of TOML section $1 and its subtables (`on`), or all other lines (`off`), from stdin.

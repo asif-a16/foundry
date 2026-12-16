@@ -4,7 +4,7 @@ Decisions only; detail lives in tickets and code.
 
 ## Two layers
 - **Core:** tooling and rules every repo starts with: brain, worktrees, cross-review, merge gate, guard overlay, hooks, `/work`, the generic part of AGENTS.md, ticket and ADR templates, `docs/WORKFLOW.md`. `foundry.json` lists its files ([ADR 0001](decisions/0001-core-and-project-layers.md)) and, in a generated repo, the foundry commit it started from ([ADR 0003](decisions/0003-core-changes-flow-up.md)).
-- **Project layer:** everything else, starting as foundry's defaults: VISION, ARCHITECTURE, ROADMAP, tickets, ADRs, and the values core files read from `project/`: extra checks, tool checks, guard files, review foundation paths and checklist, CI setup.
+- **Project layer:** everything else, starting as foundry's defaults: VISION, ARCHITECTURE, ROADMAP, tickets, ADRs, and the values core files read from `project/`: extra checks, tool checks, guard files, UI paths, review foundation paths and checklist, CI setup.
 - AGENTS.md is one file: core above the `<!-- project:` marker, the project's own rules below it.
 - Core files read project values from the project layer; project values are not edited into them. A test fails if a core file names a project path.
 
@@ -26,7 +26,7 @@ Decisions only; detail lives in tickets and code.
 ## Gates
 - `check.sh` is the merge gate, locally and in CI.
 - Cross-review by another harness (Harnesses), blocking only on P0/P1 this PR introduced; re-reviews block only on the delta.
-- `merge.sh` merges only with a PASS review of the head commit, green CI and no conflicts, and never a PR touching a guard file.
+- `merge.sh` merges only with a PASS review of the head commit, green CI and no conflicts, and never a PR touching a guard file or a UI file (`[ui]` globs in `guard.toml` and `project/guard.toml`; the owner checks UI by hand).
 - `check-base` runs the gate with the base revision's guard files, so a PR cannot weaken its own check.
 
 ## Generation

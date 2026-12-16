@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The only way agents merge: no guard files touched, latest cross-review is PASS for the
+# The only way agents merge: no guard or UI files touched, latest cross-review is PASS for the
 # current head commit, every `check` status is green, no conflicts.
 #   bash scripts/merge.sh <pr>
 # Always runs origin/main's copy with origin/main's guard list (scripts/guard.sh), so a PR
@@ -27,6 +27,8 @@ git fetch -q origin "$BRANCH"
 BASE="$(git merge-base origin/main "$HEAD")"
 mapfile -t touched < <(guard_touched origin/main "$BASE" "$HEAD")
 [ ${#touched[@]} -eq 0 ] || fail "it touches guard files (${touched[*]}). Agents never merge these: hand it to the owner, who merges it on GitHub (node scripts/brain.mjs set <id> blocked --q \"guard-file PR #$PR: owner merges by hand\")"
+mapfile -t ui < <(ui_touched origin/main "$BASE" "$HEAD")
+[ ${#ui[@]} -eq 0 ] || fail "it changes UI (${ui[*]}). The owner checks UI by hand and merges it on GitHub (node scripts/brain.mjs set <id> blocked --q \"UI PR #$PR: owner checks and merges by hand\")"
 
 [ "$MERGEABLE" != CONFLICTING ] || fail "conflicts with main: git merge origin/main, resolve, push, re-run xreview.sh"
 

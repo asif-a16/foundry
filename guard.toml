@@ -5,6 +5,7 @@
 # A trailing `/` is a directory; `path#section` is one TOML section of a file.
 files = [
   "guard.toml#guard",
+  "guard.toml#ui",
   ".github/",
   ".githooks/",
   "scripts/check.sh",
@@ -19,3 +20,8 @@ files = [
   "project/guard.toml",
   "project/review.sh",
 ]
+
+[ui]
+# A PR changing a file that matches one of these globs (`*` crosses `/`) is merged only by the
+# owner, who checks the UI by hand (merge.sh refuses it). project/guard.toml adds a project's own.
+paths = ["*.css", "*.scss", "*.sass", "*.less", "*.html", "*.jsx", "*.tsx", "*.vue", "*.svelte"]
