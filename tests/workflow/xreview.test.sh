@@ -180,7 +180,9 @@ check "core change, unmarked: still reviewed" 'grep -qx "<core></core>" "$cap"'
 # Reviewer choice: Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex; then the
 # third harness; then a fresh session of the author's. Signed out counts as missing.
 git checkout -q claude/test || fails=1
-minimal="$bin:$bin/h:/usr/bin:/bin:$(dirname "$(command -v git)"):$(dirname "$(command -v node)")"
+# node's own folder may hold real reviewer CLIs, so only node itself joins the minimal PATH.
+printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$(command -v node)" > "$bin/node"; chmod +x "$bin/node"
+minimal="$bin:$bin/h:/usr/bin:/bin:$(dirname "$(command -v git)")"
 who() { rm -f "$state" "$posted"; review "" FAKE_HEAD="$c2" PATH="$minimal" "$@"; sed -n 's/^Reviewer: \([a-z]*\) .*/\1/p' "$posted" 2>/dev/null; }
 check "claude PR: codex reviews"                 '[ "$(who FAKE_REF=claude/x)" = codex ]'
 check "claude PR, codex signed out: antigravity" '[ "$(who FAKE_REF=claude/x CODEX_OUT=1)" = antigravity ]'

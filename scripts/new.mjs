@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { corePart } from "./upstream.mjs";
 
 function run(cmd, args, cwd, { optional = false, inherit = false } = {}) {
   const r = spawnSync(cmd, args, { cwd, encoding: "utf8", stdio: inherit ? "inherit" : "pipe" });
@@ -49,7 +50,7 @@ function main() {
   for (const t of out("git", ["ls-tree", "-r", "--name-only", "HEAD", "template/"], foundry).split("\n")) {
     const p = t.slice("template/".length);
     // AGENTS.md keeps its core part; template/AGENTS.md is only the project part.
-    files[p] = (p === "AGENTS.md" ? files[p].split("<!-- project:")[0] : "") + fill(show(t));
+    files[p] = (p === "AGENTS.md" ? corePart(p, files[p]) : "") + fill(show(t));
   }
   files["foundry.json"] = JSON.stringify({ ...manifest, base, foundry: home }, null, 2) + "\n";
 
