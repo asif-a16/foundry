@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-16 00:02Z · claude@main · P1-03 done: PR #17 merged by owner. Windows CI runner foundry-ci-windows now runs from scheduled task 'foundry-ci-windows runner' (S4U, at logon, session 0, no window, restarts on failure); old Startup .cmd removed.
 - 2026-12-15 23:35Z · claude@claude/p1-03-antigravity-harness · @P1-03 PR #17 cross-review PASS; guard files, owner merges by hand. Antigravity = third harness: .agents/hooks.json, shared /work (points at AGENTS.md), review cycle codex→claude→antigravity→codex, brain whoami / worktree harness detect it from ancestor processes (ADR 0004). Windows CI was still pending.
 - 2026-12-15 23:34Z · claude@claude/p1-03-antigravity-harness · closed F2 P1-03 · claude 2026-12-09 19:02Z · Document Antigravity hook timing in AGENTS.md; test that brain updates reach it before its next model call, including after tool use (PR #2 review). — done in PR #17: AGENTS.md documents watch before every Antigravity model call (PreInvocation); hooks.test.mjs checks a new log line reaches the PreInvocation hook
 - 2026-12-15 22:47Z · claude@claude/p2-03-p2-03-e2e-test · @P2-03 PR #16 merged: new.test.mjs is the offline end-to-end test (GIT_ALLOW_PROTOCOL=file, starter specs keep _TEMPLATE.md sections); new.mjs refuses names starting with '-'. F12, F18 closed.
