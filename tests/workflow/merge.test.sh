@@ -10,8 +10,8 @@ cat > "$work/bin/gh" <<'EOF'
 case "$*" in
   "pr view"*state,isDraft*) echo "OPEN false ${FAKE_MERGEABLE:-MERGEABLE} $(git rev-parse "origin/$FAKE_BRANCH") $FAKE_BRANCH" ;;
   "pr view"*comments*)      printf '%b\n' "$FAKE_REVIEW" ;;
-  "pr view"*body*)          printf '%b\n' "${FAKE_BODY:-}" ;;
-  "pr checks"*--watch*)     exit 0 ;;
+  "pr view"*body*)          cat "$BODY_FILE" 2>/dev/null || printf '%b\n' "${FAKE_BODY:-}" ;;
+  "pr checks"*--watch*)     [ -z "${BODY_FILE:-}" ] || echo "Core: local: edited while CI ran" > "$BODY_FILE"; exit 0 ;;
   "pr checks"*)             echo "$FAKE_CI" ;;
   "pr merge"*)              echo "MERGE CALLED" ;;
 esac
@@ -57,6 +57,9 @@ expect "ci failed"      feature "CI check is fail"     FAKE_REVIEW="$(pass featu
 expect "all green"      feature "MERGE CALLED"         FAKE_REVIEW="$(pass feature)" FAKE_CI=pass
 expect "core mark as reviewed" feature "MERGE CALLED"  FAKE_REVIEW="$(pass feature)\nReviewed mark: Core: local: ours" FAKE_BODY="x\r\nCore: local: ours\r" FAKE_CI=pass
 expect "core mark changed"     feature "Core: line changed" FAKE_REVIEW="$(pass feature)\nReviewed mark: Core: upstream u" FAKE_BODY="Core: local: ours" FAKE_CI=pass
+echo "Core: local: ours" > "$work/body"
+expect "core mark changed during the CI wait" feature "Core: line changed" FAKE_REVIEW="$(pass feature)\nReviewed mark: Core: local: ours" BODY_FILE="$work/body" FAKE_CI=pass
+expect "two Core: lines"       feature "Core: line changed" FAKE_REVIEW="$(pass feature)\nReviewed mark: Core: local: ours" FAKE_BODY="Core: local: ours\nCore: upstream u" FAKE_CI=pass
 expect "own merge.sh without the guard check" own-merge "touches guard files (scripts/merge.sh)" FAKE_REVIEW="$(pass own-merge)" FAKE_CI=pass
 expect "path removed from own guard list"     guard-list "touches guard files (guard.toml#guard scripts/check.sh)" FAKE_REVIEW="$(pass guard-list)" FAKE_CI=pass
 expect "project guard file"                  project-gate "touches guard files (fx/gate.sh)" FAKE_REVIEW="$(pass project-gate)" FAKE_CI=pass

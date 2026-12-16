@@ -28,8 +28,9 @@ guard_touched() {
   done < <(guard_files "$1")
 }
 
-# PR $1's line marking a core change upstream or local (scripts/upstream.mjs gate allows exactly one).
-core_mark() { gh pr view "$1" --json body --jq .body | { grep -m1 '^Core:' || true; } | tr -d '\r'; }
+# PR $1's line marking a core change upstream or local; empty unless there is exactly one, as
+# scripts/upstream.mjs gate requires.
+core_mark() { gh pr view "$1" --json body --jq .body | tr -d '\r' | awk '/^Core:/ { n++; l = $0 } END { if (n == 1) print l }'; }
 
 # Work tree = revision $2, except every guard file, directory or section comes from $1.
 # guard.toml is base's, so a section only the PR has is dropped.
