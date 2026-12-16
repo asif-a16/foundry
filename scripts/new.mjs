@@ -69,24 +69,23 @@ function main() {
     rmSync(dir, { recursive: true, force: true });
     throw e;
   }
+  // merge.sh deletes the branches it merges; delete-branch-on-merge covers PRs the owner merges by hand.
+  const finish = [
+    ...(origin ? [] : [["gh", "repo", "edit", "--delete-branch-on-merge"], ["gh", "variable", "set", "WINDOWS_RUNNER", "--body", WINDOWS_RUNNER]]),
+    ["git", "push", "-q", "-u", "origin", "main"],
+    ...["init", "sync"].map((cmd) => ["node", "scripts/brain.mjs", cmd]),
+  ];
   try {
-    // merge.sh deletes the branches it merges; this covers PRs the owner merges by hand.
-    if (!origin) {
-      run("gh", ["repo", "edit", "--delete-branch-on-merge"], dir);
-      run("gh", ["variable", "set", "WINDOWS_RUNNER", "--body", WINDOWS_RUNNER], dir);
-    }
-    run("git", ["push", "-q", "-u", "origin", "main"], dir);
-    for (const cmd of ["init", "sync"]) run(process.execPath, ["scripts/brain.mjs", cmd], dir);
+    for (const [cmd, ...args] of finish) run(cmd === "node" ? process.execPath : cmd, args, dir);
   } catch (e) {
-    throw new Error(`${e.message}\nThe repo exists. Finish in ${dir}: ${origin ? "" : `gh repo edit --delete-branch-on-merge && gh variable set WINDOWS_RUNNER --body ${WINDOWS_RUNNER} && `}git push -u origin main && node scripts/brain.mjs init && node scripts/brain.mjs sync`);
+    throw new Error(`${e.message}\nThe repo exists. Finish in ${dir}: ${finish.map((c) => c.join(" ")).join(" && ")}`);
   }
 
   const url = origin || out("gh", ["repo", "view", "--json", "url", "-q", ".url"], dir);
   console.log(`Created ${name}: ${url}
 Owner actions:
 - On each machine: clone it, then run bash scripts/setup.sh and fix its FIX lines.
-- Codex: trust the repo's hooks once via /hooks.
-- Windows CI runs on ${ORG}'s self-hosted runner (label ${WINDOWS_RUNNER}): keep that machine on, or CI waits. Linux CI uses GitHub's runners.
+- Codex: trust the repo's hooks once via /hooks.${origin ? "" : `\n- Windows CI runs on ${ORG}'s self-hosted runner (label ${WINDOWS_RUNNER}): keep that machine on, or CI waits. Linux CI uses GitHub's runners.`}
 Then start an agent in ${dir} with /work: P0-01 plans the project with you.`);
 }
 
