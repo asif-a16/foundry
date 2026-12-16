@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The only way agents merge: no guard or UI files touched, latest cross-review is PASS for the
-# current head commit, every `check` status is green, no conflicts.
+# The only way agents merge: no guard files touched, latest cross-review is PASS for the
+# current head commit and says it is no UI change, every `check` status is green, no conflicts.
 #   bash scripts/merge.sh <pr>
 # Always runs origin/main's copy with origin/main's guard list (scripts/guard.sh), so a PR
 # cannot edit its way past these gates.
@@ -27,8 +27,6 @@ git fetch -q origin "$BRANCH"
 BASE="$(git merge-base origin/main "$HEAD")"
 mapfile -t touched < <(guard_touched origin/main "$BASE" "$HEAD")
 [ ${#touched[@]} -eq 0 ] || fail "it touches guard files (${touched[*]}). Agents never merge these: hand it to the owner, who merges it on GitHub (node scripts/brain.mjs set <id> blocked --q \"guard-file PR #$PR: owner merges by hand\")"
-mapfile -t ui < <(ui_touched origin/main "$BASE" "$HEAD")
-[ ${#ui[@]} -eq 0 ] || fail "it changes UI (${ui[*]}). The owner checks UI by hand and merges it on GitHub (node scripts/brain.mjs set <id> blocked --q \"UI PR #$PR: owner checks and merges by hand\")"
 
 [ "$MERGEABLE" != CONFLICTING ] || fail "conflicts with main: git merge origin/main, resolve, push, re-run xreview.sh"
 
@@ -37,6 +35,7 @@ REVIEW="$(gh pr view "$PR" --json comments \
 [ -n "$REVIEW" ] || fail "no cross-review: bash scripts/xreview.sh $PR"
 case "$REVIEW" in "Cross-review: PASS"*) ;; *) fail "latest cross-review is not PASS";; esac
 grep -q "Reviewed commit: $HEAD" <<<"$REVIEW" || fail "cross-review is for an older commit: re-run xreview.sh $PR"
+grep -qx "UI change: no" <<<"$REVIEW" || fail "the review does not say 'UI change: no'. The owner checks UI by hand and merges it on GitHub (node scripts/brain.mjs set <id> blocked --q \"UI PR #$PR: owner checks and merges by hand\")"
 
 # Statuses register a few seconds after a push. `check` runs on PR code, `check-base` from main.
 ci() { gh pr checks "$PR" --json name,bucket --jq '[.[] | select(.name | startswith("check"))] | if length == 0 then "" elif all(.bucket == "pass") then "pass" elif any(.bucket == "pending") then "pending" else "fail" end' 2>/dev/null || true; }

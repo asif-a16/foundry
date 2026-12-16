@@ -64,4 +64,4 @@ Why the workflow in `AGENTS.md` is shaped as it is.
 - the review is for the exact latest commit (a review of old code doesn't count);
 - CI is green;
 - there are no conflicts;
-- it changes no guard or UI file. The owner merges those by hand: UI needs a human look.
+- the review says `UI change: no`. The reviewer judges this for the whole PR; the owner checks and merges UI changes by hand.

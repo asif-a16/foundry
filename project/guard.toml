@@ -1,6 +1,3 @@
-# This project's guard files and UI paths, added to guard.toml's lists (scripts/guard.sh reads both).
+# This project's guard files, added to guard.toml's list (scripts/guard.sh reads both).
 [guard]
 files = []
-
-[ui]
-paths = []

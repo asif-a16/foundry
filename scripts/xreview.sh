@@ -96,9 +96,12 @@ CHECKLIST="$CODE_CHECKLIST"; [ "$MODE" = docs ] && CHECKLIST="$DOCS_CHECKLIST"
 SECURITY_PATHS='^(scripts|project|\.githooks|\.github)/|^(\.claude/settings\.json|\.codex/hooks\.json|\.agents/hooks\.json)$'
 grep -qE "$SECURITY_PATHS" <<<"$FILES_NOW" && CHECKLIST="$CHECKLIST
 Scripts, hooks or CI changed: check for secrets in code or logs, and shell injection from PR-controlled input (branch names, paths, comments). Either is P1."
+# merge.sh reads this line: the owner checks UI changes by hand.
 PROMPT="$POLICY
 
-$CHECKLIST"
+$CHECKLIST
+
+Whatever the verdict, end with one line for the whole PR: 'UI change: yes' if it changes anything a user sees or interacts with (screens, layout, styling, UI text, UI components), else 'UI change: no'."
 
 # Review state lives in the shared git dir, written only by this script. PR comments come from one
 # shared gh account and cannot be proven to be ours, so they may give context but never narrow scope.
@@ -219,7 +222,7 @@ fi
 
 [ -s "$out" ] || { echo "$REVIEWER returned nothing: probably logged out. Run '$REVIEWER' once to log in." >&2; exit 1; }
 head -1 "$out"
-grep -qE '^Cross-review: (PASS|BLOCKING)' "$out" || { echo "review output malformed, not posting" >&2; cat "$out" >&2; exit 1; }
+grep -qE '^Cross-review: (PASS|BLOCKING)' "$out" && grep -qE '^UI change: (yes|no)$' "$out" || { echo "review output malformed, not posting" >&2; cat "$out" >&2; exit 1; }
 printf '\n\nReviewer: %s (%s)\nReviewed commit: %s\n' "$REVIEWER" "$MODEL_NOTE" "$SHA" >> "$out"
 gh pr comment "$PR" --body-file "$out" >/dev/null
 mkdir -p "$(dirname "$STATE_FILE")"

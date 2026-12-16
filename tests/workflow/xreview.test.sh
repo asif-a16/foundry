@@ -27,21 +27,21 @@ cat > "$bin/codex" <<'EOF'
 [ "$1" = login ] && { [ -z "${CODEX_OUT:-}" ]; exit; }
 cat > "$CAPTURE"; echo "$*" > "$ARGS"
 for a; do out="$a"; done
-echo "Cross-review: PASS" > "$out"
+printf '%b\n' "${FAKE_OUT:-Cross-review: PASS\nUI change: no}" > "$out"
 EOF
 # claude and agy get their own folder: the real ones may be on PATH, so choice tests use a minimal PATH.
 mkdir "$bin/h"
 cat > "$bin/h/claude" <<'EOF'
 #!/usr/bin/env bash
 [ "$1" = auth ] && { [ -z "${CLAUDE_OUT:-}" ]; exit; }
-cat > "$CAPTURE"; echo "Cross-review: PASS"
+cat > "$CAPTURE"; printf 'Cross-review: PASS\nUI change: no\n'
 EOF
 cat > "$bin/h/agy" <<'EOF'
 #!/usr/bin/env bash
 [ "$1" = login ] && { [ -z "${AGY_OUT:-}" ]; exit; }
 cp .xreview-prompt.md "$CAPTURE"; echo "$*" > "$ARGS"; pwd > "$BIN_DIR/agy-cwd"
 ls -A > "$BIN_DIR/agy-ls"; [ -e .agents/hooks.json ] && echo hooks >> "$BIN_DIR/agy-ls"
-echo "Cross-review: PASS"
+printf 'Cross-review: PASS\nUI change: no\n'
 EOF
 chmod +x "$bin/gh" "$bin/codex" "$bin/h/claude" "$bin/h/agy"
 
@@ -86,6 +86,8 @@ check "first review: patch from git at the pinned head, asks for every P0/P1, no
 check "first review: stores head and base in one record, no temp left" \
   'grep -q "^Reviewed commit: $c1$" "$state" && [ "$(tail -1 "$state")" = "Reviewed base: $base" ] && [ -z "$(ls "$state".* 2>/dev/null)" ]'
 check "findings carry a fix and evidence" 'grep -q "Fix: <replacement text" "$cap" && grep -q "its only problem" "$cap"'
+rm -f "$posted"; review "" FAKE_HEAD="$c1" FAKE_OUT="Cross-review: PASS"
+check "asks for a UI verdict; a review without one is not posted" 'grep -q "'"'"'UI change: yes'"'"'" "$cap" && [ ! -e "$posted" ] && grep -q malformed "$bin/err"'
 
 review "" FAKE_HEAD="$c2"
 check "re-review: delta since the stored commit, delta-only blocking" \
