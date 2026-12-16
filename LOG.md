@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-16 01:31Z · claude@claude/p1-04-core-upstream · @P1-04 PR #19 handed to owner (guard files; xreview BLOCKING on design disputes only). Projects mark core changes 'Core: upstream <foundry PR>' or 'Core: local: <why>'; check-base gates it; scripts/upstream.mjs open makes the foundry PR; foundry.json gains 'foundry' (owner/name). F9/F10/F17/F20 resolved by it; close on merge.
 - 2026-12-16 00:16Z · claude@main · PR #18 merged (owner request): new repos turn on GitHub delete-branch-on-merge; foundry has it on and its merged branches are deleted. F21: offline test for it.
 - 2026-12-16 00:02Z · claude@main · P1-03 done: PR #17 merged by owner. Windows CI runner foundry-ci-windows now runs from scheduled task 'foundry-ci-windows runner' (S4U, at logon, session 0, no window, restarts on failure); old Startup .cmd removed.
 - 2026-12-15 23:35Z · claude@claude/p1-03-antigravity-harness · @P1-03 PR #17 cross-review PASS; guard files, owner merges by hand. Antigravity = third harness: .agents/hooks.json, shared /work (points at AGENTS.md), review cycle codex→claude→antigravity→codex, brain whoami / worktree harness detect it from ancestor processes (ADR 0004). Windows CI was still pending.
