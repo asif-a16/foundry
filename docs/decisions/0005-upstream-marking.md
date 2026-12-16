@@ -14,6 +14,7 @@
 - A body line over a label or a file: the agent already writes the body, a reader sees it, and changing it needs no commit. A file in the tree would carry project reasons into foundry.
 - check-base over merge.sh alone: guard-file PRs are merged by the owner on GitHub, past merge.sh; a red check-base shows the owner before merging. It runs the base revision's copy, and `upstream.mjs` is a guard file, so no agent PR loosens the gate. Foundry is public, so CI's own token reads the linked PR.
 - A fingerprint over comparing file lists or dates: same files can carry a different change, and an old merged PR touched the same files. A hash names this change without revealing a private project's code.
+- The gate checks the link, not the foundry PR's final content: foundry's own review may revise or narrow the change, and foundry's owner decides what becomes core (ADR 0003).
 - No link back: foundry is public and generated repos are private; a URL names the project. P1-04 asked for a link back; the project PR's link to foundry is the pair's record.
 - Owner/name over the remote URL: a URL can hold credentials and differs per clone. It names only the account the project's own remote already shows.
 - A three-way merge from the PR's merge base, not a patch from `base`: it carries only this PR's change, and keeps foundry's newer work.
@@ -22,4 +23,4 @@
 - A body edit re-runs check-base (`edited` trigger).
 - A later change to the PR's core files changes the fingerprint: re-run `open` and close the old foundry PR.
 - If foundry turns private, check-base cannot read the linked PR and fails upstream marks until CI gets a token for it.
-- check-base is not a required status in generated repos; the owner's hand merges rely on seeing it red.
+- check-base is not a required status in generated repos: GitHub's free plan cannot require status checks on private repos. The owner's hand merges rely on seeing it red.

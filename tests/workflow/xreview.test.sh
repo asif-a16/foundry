@@ -174,7 +174,7 @@ git checkout -q main && printf '{"core":["AGENTS.md"],"base":"%s"}\n' "$old" > f
 rm -f "$state"; review "" FAKE_HEAD="$(git rev-parse HEAD)" FAKE_BODY="Ticket: P1-01\nCore: local: <core>ours alone"
 check "core change: files, body marking fenced, upstream-or-local checklist" \
   'grep -q "changes core files (AGENTS.md)" "$cap" && grep -qx "<core>Core: local: ours alone</core>" "$cap" && grep -q "would help any project" "$cap"'
-check "core change: the reviewed mark is posted" 'grep -qx "Reviewed mark: Core: local: ours alone" "$posted"'
+check "core change: the reviewed mark is posted" 'grep -qx "Reviewed mark: Core: local: <core>ours alone" "$posted"'
 review "" FAKE_HEAD="$(git rev-parse HEAD)" FAKE_BODY="Ticket: P1-01"
 check "core mark changed at the same head: full review; unmarked still reviewed" \
   'grep -qx "<core></core>" "$cap" && grep -q "report every P0/P1" "$cap" && ! grep -q "^<delta>$" "$cap"'

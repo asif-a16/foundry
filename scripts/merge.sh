@@ -35,11 +35,6 @@ REVIEW="$(gh pr view "$PR" --json comments \
 [ -n "$REVIEW" ] || fail "no cross-review: bash scripts/xreview.sh $PR"
 case "$REVIEW" in "Cross-review: PASS"*) ;; *) fail "latest cross-review is not PASS";; esac
 grep -q "Reviewed commit: $HEAD" <<<"$REVIEW" || fail "cross-review is for an older commit: re-run xreview.sh $PR"
-# A core change's upstream-or-local mark (scripts/upstream.mjs) is part of what was reviewed.
-if REVIEWED_MARK="$(grep -m1 '^Reviewed mark: ' <<<"$REVIEW")"; then
-  MARK="$(gh pr view "$PR" --json body --jq .body | { grep -m1 '^Core:' || true; } | tr -d '\r')"
-  [ "$REVIEWED_MARK" = "Reviewed mark: $MARK" ] || fail "the Core: line changed since the cross-review: re-run xreview.sh $PR"
-fi
 
 # Statuses register a few seconds after a push. `check` runs on PR code, `check-base` from main.
 ci() { gh pr checks "$PR" --json name,bucket --jq '[.[] | select(.name | startswith("check"))] | if length == 0 then "" elif all(.bucket == "pass") then "pass" elif any(.bucket == "pending") then "pending" else "fail" end' 2>/dev/null || true; }
@@ -47,6 +42,12 @@ for _ in $(seq 24); do [ -n "$(ci)" ] && break; sleep 5; done
 [ -n "$(ci)" ] || fail "no 'check' CI job on this PR"
 gh pr checks "$PR" --watch >/dev/null 2>&1 || true
 [ "$(ci)" = pass ] || fail "CI check is $(ci): gh pr checks $PR"
+
+# A core change's upstream-or-local mark (scripts/upstream.mjs) is part of what was reviewed; read
+# last, so an edit during the CI wait counts.
+if REVIEWED_MARK="$(grep -m1 '^Reviewed mark: ' <<<"$REVIEW")"; then
+  [ "$REVIEWED_MARK" = "Reviewed mark: $(core_mark "$PR")" ] || fail "the Core: line changed since the cross-review: re-run xreview.sh $PR"
+fi
 
 gh pr merge "$PR" --merge --delete-branch --match-head-commit "$HEAD"
 echo "merged PR #$PR"

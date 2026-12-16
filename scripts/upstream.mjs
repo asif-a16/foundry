@@ -48,9 +48,10 @@ export function fingerprint(cwd, from, to) {
 
 // A clone of foundry at `dir` with one commit carrying the core change from..to, three-way merged
 // onto foundry's main so foundry's own later changes stay.
-export function prepare(cwd, from, to, foundry, dir, title, reason) {
+export function prepare(cwd, from, to, foundry, dir, branch, title, reason) {
   if (/^[\w.-]+\/[\w.-]+$/.test(foundry)) run("gh", ["repo", "clone", foundry, dir, "--", "-q", "--depth", "1"], cwd);
   else git(cwd, "clone", "-q", foundry, dir);
+  git(dir, "checkout", "-q", "-b", branch);
   const tmp = mkdtempSync(join(tmpdir(), "upstream-"));
   try {
     for (const p of coreChanges(cwd, from, to)) {
@@ -96,10 +97,9 @@ function open(pr, title, reason) {
   if (!coreChanges(".", from, headRefOid).length) return console.log("no core change: nothing to send upstream");
   const dir = mkdtempSync(join(tmpdir(), "foundry-"));
   try {
-    prepare(".", from, headRefOid, foundry, dir, title, reason);
-    run("bash", ["scripts/check.sh"], dir, { inherit: true });
     const branch = `${headRefName.split("/")[0]}/upstream-${headRefOid.slice(0, 7)}`;
-    git(dir, "checkout", "-q", "-b", branch);
+    prepare(".", from, headRefOid, foundry, dir, branch, title, reason);
+    run("bash", ["scripts/check.sh"], dir, { inherit: true });
     git(dir, "push", "-q", "-u", "origin", branch);
     const link = run("gh", ["pr", "create", "--repo", foundry, "--base", "main", "--head", branch, "--title", title,
       "--body", `Core change from a project: ${fingerprint(".", from, headRefOid)}\n\n- ${reason}`], dir).stdout.trim();

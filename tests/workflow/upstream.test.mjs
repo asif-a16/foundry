@@ -45,7 +45,7 @@ test("a core change is prepared on foundry's main; a project-only change is not;
     assert.deepEqual(coreChanges(project, created, own), []);
     gate(project, created, own, "");
 
-    const core = commit(project, { "AGENTS.md": agents("rules\nmore rules\n", "demo's own, more"),
+    commit(project, { "AGENTS.md": agents("rules\nmore rules\n", "demo's own, more"),
       "scripts/a.sh": lines(10).replace("line 1", "line 1 demo"), "docs/VISION.md": "demo vision 3\n" }, "core");
     git(project, "update-index", "--chmod=+x", "scripts/a.sh");
     git(project, "commit", "-q", "--amend", "--no-edit");
@@ -53,8 +53,9 @@ test("a core change is prepared on foundry's main; a project-only change is not;
     assert.deepEqual(coreChanges(project, own, head), ["AGENTS.md", "scripts/a.sh"]);
 
     const clone = join(tmp, "clone");
-    prepare(project, own, head, foundry, clone, "feat: more rules", "every project needs them");
+    prepare(project, own, head, foundry, clone, "claude/upstream-x", "feat: more rules", "every project needs them");
     assert.equal(git(clone, "log", "-1", "--format=%s%n%b"), "feat: more rules\nevery project needs them");
+    assert.equal(git(clone, "branch", "--show-current"), "claude/upstream-x");
     assert.deepEqual(git(clone, "diff", "--name-only", "HEAD~1", "HEAD").split("\n"), ["AGENTS.md", "scripts/a.sh"]);
     assert.equal(readFileSync(join(clone, "AGENTS.md"), "utf8"), agents("rules\nmore rules\n", "foundry's own"));
     assert.equal(readFileSync(join(clone, "scripts/a.sh"), "utf8"), lines(10).replace("line 1", "line 1 demo").replace("line 8", "line 8 foundry"));
@@ -65,10 +66,10 @@ test("a core change is prepared on foundry's main; a project-only change is not;
     git(project, "commit", "-q", "-m", "mode");
     assert.deepEqual(coreChanges(project, modeOnly, "HEAD"), ["scripts/a.sh"], "a mode change is a core change");
 
-    const copied = commit(project, { "scripts/a.sh": lines(10).replace("line 1", "line 1 demo").replace("line 8", "line 8 foundry") }, "copy foundry's fix");
+    commit(project, { "scripts/a.sh": lines(10).replace("line 1", "line 1 demo").replace("line 8", "line 8 foundry") }, "copy foundry's fix");
     git(project, "update-index", "--chmod=+x", "scripts/a.sh");
     git(project, "commit", "-q", "--amend", "--no-edit");
-    assert.throws(() => prepare(project, head, "HEAD", foundry, join(tmp, "clone2"), "fix: x", "y"), /Foundry already has this change/);
+    assert.throws(() => prepare(project, head, "HEAD", foundry, join(tmp, "clone2"), "b", "fix: x", "y"), /Foundry already has this change/);
 
     const fails = (body, view, re) => assert.throws(() => gate(project, own, head, body, view), re);
     const none = () => assert.fail("no foundry PR lookup expected");
