@@ -20,7 +20,7 @@ One core, many projects: projects find core gaps first. Without this, an improve
 ## Acceptance criteria
 - [ ] A project PR that changes a core file (AGENTS.md: only above the project marker) is marked upstream or local. Upstream does not merge until it links a foundry PR with the same change; local states its reason.
 - [ ] Cross-review blocks a local change that would help other projects, belongs in `project/`, or weakens a gate.
-- [ ] The foundry PR carries the change, the project PR's reason and a link back; it is an ordinary foundry PR through foundry's gates.
+- [ ] The foundry PR carries the change, the project PR's reason and the change's fingerprint; the project PR links to it, not back ([ADR 0005](../decisions/0005-upstream-marking.md)). It is an ordinary foundry PR through foundry's gates.
 - [ ] A project PR that changes no core file is unaffected.
 - [ ] In foundry itself the step does nothing.
 - [ ] Nothing personal beyond the git author goes into the project's tracked files.
