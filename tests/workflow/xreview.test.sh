@@ -85,11 +85,11 @@ check "first review: patch from git at the pinned head, asks for every P0/P1, no
   'grep -q "^No what-ifs: " "$cap" && grep -q "races between agents running at once" "$cap" && grep -q "irreversible loss of data" "$cap" && grep -q "^+check$" "$cap" && grep -q "report every P0/P1" "$cap" && ! grep -q "^<previous_review>$" "$cap" && ! grep -q "^+base$" "$cap"'
 check "first review: stores head and base in one record, no temp left" \
   'grep -q "^Reviewed commit: $c1$" "$state" && [ "$(tail -1 "$state")" = "Reviewed base: $base" ] && [ -z "$(ls "$state".* 2>/dev/null)" ]'
-check "findings carry a fix and evidence" 'grep -q "Fix: <replacement text" "$cap" && grep -q "its only problem" "$cap"'
+check "findings: problem, why and fix; PASS says looks good" 'grep -q "Why: <the concrete failure" "$cap" && grep -q "Fix: <the exact change" "$cap" && grep -q "Looks good\." "$cap" && grep -q "its only problem" "$cap"'
 
 review "" FAKE_HEAD="$c2"
 check "re-review: delta since the stored commit, delta-only blocking" \
-  'grep -q "^+two$" "$cap" && grep -q "^<delta>$" "$cap" && grep -q "only if it is in the delta" "$cap" && grep -q "commit $c1" "$cap" && grep -q "remaining edge case is a new finding" "$cap"'
+  'grep -q "^+two$" "$cap" && grep -q "^<delta>$" "$cap" && grep -q "only if it is in the delta" "$cap" && grep -q "commit $c1" "$cap" && grep -q "fixed when its failure or cost is gone; what remains is a finding only if it meets the rules above. Report each P0/P1 not fixed again" "$cap"'
 check "re-review: a file reverted to base stays in the delta" 'grep -q "^-check$" "$cap"'
 
 printf 'Cross-review: PASS\n\nReviewed commit: %s\n' "$c1" > "$state"
@@ -99,7 +99,7 @@ check "record without its base: full review" '! grep -q "^<delta>$" "$cap" && gr
 rm -f "$state"
 review "Cross-review: BLOCKING\n- [P1] old finding\n\nReviewer: codex\nReviewed commit: $c1" FAKE_HEAD="$c2"
 check "PR comment alone: context only, full rules" \
-  'grep -q "old finding" "$cap" && grep -q "apply the rules above to the whole PR" "$cap" && ! grep -q "^<delta>$" "$cap"'
+  'grep -q "old finding" "$cap" && grep -q "any of its P0/P1 findings whose failure or cost remains, then apply the rules above to the whole PR" "$cap" && ! grep -q "^<delta>$" "$cap"'
 
 printf 'Cross-review: PASS\n\nReviewed commit: %s\nReviewed base: %s\n' 3333333333333333333333333333333333333333 "$base" > "$state"
 review "" FAKE_HEAD="$c2"
@@ -160,7 +160,7 @@ check "invalid XREVIEW_EFFORT is rejected" '[ ! -e "$bin/args" ]'
 mkdir -p "$bin/core/scripts" "$bin/core/project"; cp "$root/scripts/xreview.sh" "$bin/core/scripts/"
 printf "PROJECT_RISKY='^fx/'\nPROJECT_CHECKLIST='Project rule: no globals.'\n" > "$bin/core/project/review.sh"
 rm -f "$state"; XR="$bin/core/scripts/xreview.sh" review "" FAKE_HEAD="$c3"
-check "project review.sh: its foundation path is high, its checklist is in the prompt" '[ "$(effort)" = high ] && grep -q "^Project rule: no globals.$" "$cap"'
+check "code review: maintenance checklist and the project's in the prompt, its foundation path is high" '[ "$(effort)" = high ] && grep -q "^- dead code: " "$cap" && grep -q "^- duplication: " "$cap" && grep -q "^- simplification: " "$cap" && grep -q "^Project rule: no globals.$" "$cap"'
 git checkout -q -b claude/project "$base" || fails=1
 mkdir -p project; echo "# tools" > project/setup.sh; git add .; commit -m c10; c10="$(git rev-parse HEAD)"
 rm -f "$state"; review "" FAKE_HEAD="$c10"

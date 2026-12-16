@@ -85,7 +85,7 @@ Claude Code and Antigravity: `/work`. **Codex:** follow these steps.
 3. Update ARCHITECTURE.md if interfaces changed. Write an ADR for non-obvious choices.
 4. Before the first push, on your diff against `origin/main`:
    - **Self-review** for bugs; fix every finding. Claude Code: `/code-review`. **Codex, Antigravity:** by hand, against `CODE_CHECKLIST` in `scripts/xreview.sh`.
-   - **Quality pass:** simplify, de-duplicate, cut comments. Claude Code: `/simplify`. **Codex, Antigravity:** by hand. Cross-review blocks on what it misses: duplication, unused or speculative code, comments that restate code.
+   - **Quality pass:** simplify, de-duplicate, cut comments. Claude Code: `/simplify`. **Codex, Antigravity:** by hand. Cross-review blocks on what it misses: dead code, duplication, needed simplification, comments that restate code.
 5. Pull requests (below), ending merged. `log` the outcome in one line.
 6. Stop: one ticket per session (plus any fix ticket it waits on), so the next starts with a fresh context. Stop once it is merged or blocked; a fix ticket you filed is run, not a reason to stop, unless it needs the owner. Nothing claimable → `log "idle: queue empty"` and stop. End with one line: ticket, PR, status.
 - **New phase:** write its detailed ticket specs from `docs/tickets/_TEMPLATE.md` (PR), then `sync` after merge.
@@ -118,7 +118,6 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
    - Codex from the ChatGPT desktop app isn't on PATH; the script finds it (`--which`).
    - Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex. That one missing or signed out → the third; both → a fresh session of the author's.
 6. BLOCKING → fix, push, re-run. Still BLOCKING after 5 rounds → `set <id> blocked --q "..."` for the human.
-   - Before merging, `followup add` each P2/P3 follow-up from the reviews, against the ticket or phase it belongs to. PR comments get lost.
 7. `bash scripts/merge.sh <n>` merges only with a PASS review of the head commit, green CI and no conflicts. The ticket goes `done` automatically.
    - It refuses any PR touching a guard file (`guard.toml` lists them). Hand it to the owner: `set <id> blocked --q "guard-file PR #<n>: owner merges by hand"`. Never weaken a check to get past it.
 
