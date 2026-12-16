@@ -4,7 +4,7 @@
 #   bash scripts/guard.sh overlay <base> <rev>    # check out <rev> with <base>'s guard files
 
 entries() {
-  { git show "$1:guard.toml"; git show "$1:project/guard.toml" 2>/dev/null || true; } | awk -v s="[$2]" '/^\[/{on=($0==s); next} on && !/^[[:space:]]*#/' \
+  { git show "$1:guard.toml"; git show "$1:project/guard.toml" 2>/dev/null || true; } | awk -v s="[$2]" '/^\[/{h=$0; sub(/[[:space:]]*(#.*)?$/, "", h); on=(h==s); next} on && !/^[[:space:]]*#/' \
     | grep -o '"[^"]*"' | tr -d '"'
 }
 guard_files() { entries "$1" guard; }

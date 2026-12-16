@@ -24,7 +24,7 @@ cd "$work/repo" || exit 1
 mkdir scripts
 cp "$here/scripts/merge.sh" "$here/scripts/guard.sh" scripts/
 cp "$here/guard.toml" .
-mkdir project fx; printf '[guard]\nfiles = ["fx/gate.sh"]\n[ui]\npaths = ["fx/screens/*"]\n' > project/guard.toml; echo x > fx/gate.sh
+mkdir project fx; printf '[guard]\nfiles = ["fx/gate.sh"]\n[ui] # project UI\npaths = ["fx/screens/*"]\n' > project/guard.toml; echo x > fx/gate.sh
 echo x > scripts/check.sh; echo x > project/check.sh; mkdir project/ci; echo x > project/ci/action.yml; echo x > file.txt
 g add -A && g commit -qm main && g push -q origin HEAD:main
 
