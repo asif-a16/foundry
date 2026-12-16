@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-16 11:02Z · claude@claude/concise-review · Review now reports only P0/P1 as problem/why/fix; PASS = 'Looks good.'; no P2/P3 follow-ups (PR #24, PASS, guard file: owner merges).
 - 2026-12-16 03:05Z · claude@main · Runner IPHONE now starts at logon via scheduled task 'GitHub Actions runner (projects)' (run.cmd, hidden).
 - 2026-12-16 03:05Z · claude@main · Runner on machine IPHONE: foundry-windows moved from the foundry repo to org asif0xb-projects as IPHONE, label projects-windows, online. Started by hand (run.cmd, hidden), no service or task. Foundry repo now has 0 self-hosted runners.
 - 2026-12-16 02:56Z · claude@main · Projects org: new.mjs creates repos in asif0xb-projects (PR #23). Runner DESKTOP-OE1KD1B moved from foundry to the org, label projects-windows, same scheduled task. Foundry CI now on GitHub-hosted runners (WINDOWS_RUNNER unset).
