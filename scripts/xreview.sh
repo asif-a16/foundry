@@ -136,7 +136,7 @@ Between the <delta> tags is everything this PR changed since that review (commit
 <delta>
 $DELTA
 </delta>
-1. A previous finding is fixed when the normal-use failure it described no longer happens; a remaining edge case is not a finding. Report each one not fixed again, as a finding.
+1. A previous P0/P1 is fixed when the normal-use failure it described no longer happens; what remains is a finding only if it meets the rules above. Report each P0/P1 not fixed again, as a finding.
 2. Report a new P1 only if it is in the delta; a new P0 anywhere.
 3. Nothing else is reported: with no finding, PASS."
 else
@@ -144,7 +144,7 @@ else
 
 This is the first full review: report every P0/P1 you find in this one pass. Later rounds block only on what changes after it."
   [ -n "$PREV_REVIEW" ] && PROMPT="$PROMPT
-$FENCE Report again, as a finding, any of its findings whose normal-use failure still happens, then apply the rules above to the whole PR as usual.
+$FENCE Report again, as a finding, any of its P0/P1 findings whose normal-use failure still happens, then apply the rules above to the whole PR as usual.
 <previous_review>
 $PREV_REVIEW
 </previous_review>"
