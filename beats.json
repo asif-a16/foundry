@@ -1,15 +1,7 @@
 {
  "followups": {
   "next": 24,
-  "open": [
-   {
-    "n": 8,
-    "target": "P1",
-    "by": "claude",
-    "at": "2026-12-14 19:38Z",
-    "text": ".githooks/pre-push is tracked 100644, so Linux/macOS git skips it and main pushes are not blocked there; fix with git update-index --chmod=+x (guard file: owner merges). From PR #10 review."
-   }
-  ]
+  "open": []
  },
  "P1-05": {
   "agent": "claude",
