@@ -36,7 +36,8 @@ branch feature   'echo y >> file.txt'
 branch own-merge 'sed -i "/touched\[@\]} -eq 0/d" scripts/merge.sh'
 branch guard-list 'sed -i "/\"scripts\/check.sh\",/d" guard.toml; echo y >> scripts/check.sh'
 branch project-gate 'echo y >> fx/gate.sh'
-branch ui        'echo y > page.css && g add page.css'
+branch ui        'echo y > café.css && g add café.css'
+branch ui-list   'sed -i "s|\"\*.css\", ||" guard.toml'
 branch project-ui 'mkdir -p fx/screens && echo y > fx/screens/a.txt && g add fx'
 branch comment   'printf "\n[other]\nx = 1\n" >> guard.toml'
 branch rename    'mkdir -p .github && echo w > .github/w.yml && g add .github && g commit -qm w && g push -q origin HEAD:main && g mv .github/w.yml w.yml'
@@ -59,8 +60,9 @@ expect "all green"      feature "MERGE CALLED"         FAKE_REVIEW="$(pass featu
 expect "own merge.sh without the guard check" own-merge "touches guard files (scripts/merge.sh)" FAKE_REVIEW="$(pass own-merge)" FAKE_CI=pass
 expect "path removed from own guard list"     guard-list "touches guard files (guard.toml#guard scripts/check.sh)" FAKE_REVIEW="$(pass guard-list)" FAKE_CI=pass
 expect "project guard file"                  project-gate "touches guard files (fx/gate.sh)" FAKE_REVIEW="$(pass project-gate)" FAKE_CI=pass
-expect "core UI glob"                      ui "changes UI (page.css)" FAKE_REVIEW="$(pass ui)" FAKE_CI=pass
+expect "core UI glob, non-ASCII name"      ui "changes UI (café.css)" FAKE_REVIEW="$(pass ui)" FAKE_CI=pass
 expect "project UI path"                   project-ui "changes UI (fx/screens/a.txt)" FAKE_REVIEW="$(pass project-ui)" FAKE_CI=pass
+expect "core UI list edited"              ui-list "touches guard files (guard.toml#ui)" FAKE_REVIEW="$(pass ui-list)" FAKE_CI=pass
 expect "guard.toml outside the guard section" comment "MERGE CALLED" FAKE_REVIEW="$(pass comment)" FAKE_CI=pass
 expect "file moved out of a guarded dir" rename "touches guard files (.github/)" FAKE_REVIEW="$(pass rename)" FAKE_CI=pass
 g checkout -q feature
