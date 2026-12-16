@@ -73,11 +73,5 @@
     "text": "merge.sh: re-read the latest cross-review after the CI wait; a BLOCKING review posted meanwhile is missed (PR #19 review)."
    }
   ]
- },
- "P1-04": {
-  "agent": "claude",
-  "branch": "claude/drop-p1-04",
-  "text": "claimed",
-  "at": "2026-12-16T01:39:08.532Z"
  }
 }
