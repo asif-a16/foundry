@@ -111,8 +111,8 @@
  },
  "P1-04": {
   "agent": "claude",
-  "branch": "claude/p1-04-core-upstream",
+  "branch": "claude/drop-p1-04",
   "text": "claimed",
-  "at": "2026-12-16T01:26:58.817Z"
+  "at": "2026-12-16T01:32:39.816Z"
  }
 }
