@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -30,6 +30,8 @@ test("creates a green repo on the default template, pushed with a synced brain; 
       assert.deepEqual(sections(join(dir, "docs/tickets", spec)), sections(join(dir, "docs/tickets/_TEMPLATE.md")), spec);
     assert.deepEqual(readdirSync(join(dir, "docs/decisions")), ["_TEMPLATE.md"]);
     assert.equal(git(dir, "status", "--porcelain"), "");
+    assert.match(git(dir, "ls-files", "-s", ".githooks/pre-push"), /^100755 /);
+    if (process.platform !== "win32") assert.ok(statSync(join(dir, ".githooks/pre-push")).mode & 0o100, "pre-push executable on disk");
     assert.equal(git(origin, "rev-parse", "main"), git(dir, "rev-parse", "HEAD"));
     const tasks = git(origin, "show", "brain:TASKS.md");
     assert.match(tasks, /\| P0-01 \| Plan the project with the owner \|/);
