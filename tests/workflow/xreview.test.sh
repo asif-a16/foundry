@@ -85,11 +85,11 @@ check "first review: patch from git at the pinned head, asks for every P0/P1, no
   'grep -q "^No what-ifs: " "$cap" && grep -q "races between agents running at once" "$cap" && grep -q "irreversible loss of data" "$cap" && grep -q "^+check$" "$cap" && grep -q "report every P0/P1" "$cap" && ! grep -q "^<previous_review>$" "$cap" && ! grep -q "^+base$" "$cap"'
 check "first review: stores head and base in one record, no temp left" \
   'grep -q "^Reviewed commit: $c1$" "$state" && [ "$(tail -1 "$state")" = "Reviewed base: $base" ] && [ -z "$(ls "$state".* 2>/dev/null)" ]'
-check "findings carry a fix and evidence" 'grep -q "Fix: <replacement text" "$cap" && grep -q "its only problem" "$cap"'
+check "findings: problem, why and fix; PASS says looks good" 'grep -q "Why: <the concrete failure" "$cap" && grep -q "Fix: <the exact change" "$cap" && grep -q "Looks good\." "$cap" && grep -q "its only problem" "$cap"'
 
 review "" FAKE_HEAD="$c2"
 check "re-review: delta since the stored commit, delta-only blocking" \
-  'grep -q "^+two$" "$cap" && grep -q "^<delta>$" "$cap" && grep -q "only if it is in the delta" "$cap" && grep -q "commit $c1" "$cap" && grep -q "remaining edge case is a new finding" "$cap"'
+  'grep -q "^+two$" "$cap" && grep -q "^<delta>$" "$cap" && grep -q "only if it is in the delta" "$cap" && grep -q "commit $c1" "$cap" && grep -q "remaining edge case is not a finding" "$cap"'
 check "re-review: a file reverted to base stays in the delta" 'grep -q "^-check$" "$cap"'
 
 printf 'Cross-review: PASS\n\nReviewed commit: %s\n' "$c1" > "$state"
