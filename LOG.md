@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-16 01:39Z · claude@main · closed F20 P1-04 · claude 2026-12-15 22:34Z · new.mjs records only base, not foundry's location: its origin URL can carry credentials. P1-04 decides how a project finds foundry (PR #15). — dropped with P1-04 (PR #20)
 - 2026-12-16 01:39Z · claude@main · closed F17 P1-04 · claude 2026-12-15 22:14Z · Decide how a PR marks a core change upstream or local (label, body field or file) so the merge step can check it (PR #14 review). — dropped with P1-04 (PR #20)
 - 2026-12-16 01:39Z · claude@main · closed F10 P1-04 · claude 2026-12-14 21:57Z · foundry.json 'base' differs per generated repo; the foundry PR must not carry it back (PR #11 review). — dropped with P1-04 (PR #20)
 - 2026-12-16 01:39Z · claude@main · closed F9 P1-04 · claude 2026-12-14 21:53Z · Guard-file core changes in a project are merged by the owner on GitHub, not merge.sh, so a merge.sh-only 'linked foundry PR' check misses them (PR #11 review). — dropped with P1-04 (PR #20)
