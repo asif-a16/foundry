@@ -6,42 +6,38 @@
 # Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex. If that one is missing or
 # signed out, the third harness; if both are, a fresh session of the author's.
 #
-# Policy (docs/WORKFLOW.md): report and block only on P0/P1 problems this PR introduces;
-# nothing else is reported. Without that limit, each round reads further into old material,
-# drifts into what-ifs and never converges. For the same reason a re-review blocks only on what
-# changed since the last reviewed commit: a fresh reviewer re-reading the whole PR always
-# notices something new.
+# Policy: docs/WORKFLOW.md (Cross-review).
 set -euo pipefail
 
-POLICY="You are reviewing a PR. Read AGENTS.md, docs/VISION.md and docs/ARCHITECTURE.md for what this project is and its invariants.
+POLICY="You are reviewing a PR. Read AGENTS.md, docs/VISION.md and docs/ARCHITECTURE.md for the project and its invariants.
 
-Standard: PASS when the PR improves the repository, even if it is not perfect.
-Report only what must be fixed before merge. A finding needs all of:
-- this PR introduced it (pre-existing problems are never findings);
-- you can point to the affected code or text;
-- it is one of: [P0] critical: breaks the build, data or an invariant for everyone; [P1] major: a wrong result in normal use, a broken invariant, or a wrong claim others will build on.
-Anything below that (style, wording, a shorter form, a nice-to-have, an extra test for an edge already covered) is not reported at all.
-No what-ifs: a finding needs a failure that will happen in normal use (the AGENTS.md workflows on the platforms we run). One that needs an unusual platform or filesystem, a race, hostile input or a contrived sequence of steps is not reported. Always normal use: code that breaks an AGENTS.md invariant; races between agents running at once (brain, worktrees, stored review state); irreversible loss of data or exposure of secrets, however it happens; the code-size findings in the code checklist, which count without a failure.
-Before reporting, ask: would I block this PR if this were its only problem? If not, drop it.
-Wording in docs and comments counts only if a reader following it would build something wrong.
-Output, and nothing else (no preamble, summary, praise or hedging):
-- first line exactly 'Cross-review: PASS' or 'Cross-review: BLOCKING'; BLOCKING if and only if there is a finding;
+PASS if the PR improves the repo, even if imperfect. Report only what must be fixed before merge: problems this PR introduced, at a line you can point to, that are
+- [P0] critical: breaks the build, data or an invariant for everyone; or
+- [P1] major: a wrong result in normal use, a wrong claim others will build on, or a maintenance cost from the checklist below.
+Nothing else is reported: no style, wording, nice-to-haves or pre-existing problems.
+No what-ifs: a bug needs a failure in normal use (the AGENTS.md workflows on our platforms). One needing an unusual platform, a race, hostile input or a contrived sequence is not reported. These always count: breaking an AGENTS.md invariant; races between agents running at once (brain, worktrees, stored review state); irreversible loss of data or exposure of secrets.
+Test each finding: would I block this PR if this were its only problem? If not, drop it.
+Output only this, no preamble, summary, praise or hedging:
+- first line exactly 'Cross-review: PASS' or 'Cross-review: BLOCKING' (BLOCKING if and only if there is a finding);
 - on PASS, the second line is 'Looks good.' and nothing follows;
 - on BLOCKING, the findings, most severe first, numbered, each in three short lines:
   '1. [P0|P1] <path>:<line>: <the problem, one sentence>.'
-  '   Why: <the concrete failure it causes, one sentence>.'
+  '   Why: <the concrete failure or cost, one sentence>.'
   '   Fix: <the exact change; numbered steps if more than one>.'"
 
-CODE_CHECKLIST="P0/P1 in code includes: bugs that hit normal use; missing tests for new behaviour in a foundation path (the RISKY paths below; elsewhere a missing test is not reported; a fix's test that would pass on the pre-fix code counts as missing); code that breaks an AGENTS.md invariant; interface changes missing from docs/ARCHITECTURE.md.
-Code size is a P1 matter: every line is a cost others maintain. P1: logic that duplicates code already in the repo or elsewhere in the PR (name the function to reuse or extract); code nothing calls, or that serves no acceptance criterion (options, hooks, generality, error variants or helpers for cases that do not occur); comments that restate the code, docstrings on obvious items, banners. The fix is a deletion or merge: name what goes. A shorter form of code that works is not reported."
+CODE_CHECKLIST="Code P0/P1 also includes: missing tests for new behaviour in a foundation path (the RISKY paths below; a fix's test that passes on the pre-fix code counts as missing); interface changes missing from docs/ARCHITECTURE.md.
+Maintenance costs, P1 with no failure needed, since every line is maintained:
+- dead code: anything nothing calls, or that serves no acceptance criterion (options, generality, error variants or helpers for cases that do not occur);
+- duplication: logic repeated from the repo or elsewhere in the PR (name the function to reuse, or the shared function to extract);
+- simplification: a much simpler form exists (fewer branches, lines or moving parts); give it. A rewrite of similar size is not reported;
+- comments that restate the code, docstrings on obvious items, banners."
 
 source "$(dirname "${BASH_SOURCE[0]}")/../project/review.sh"
 [ -z "$PROJECT_CHECKLIST" ] || CODE_CHECKLIST="$CODE_CHECKLIST
 $PROJECT_CHECKLIST"
 
-# A plan leaves implementation detail to tickets, where tests settle it; blocking on that detail
-# makes the reviewer write the implementation in prose.
-DOCS_CHECKLIST="This PR changes only documentation (a plan). P0/P1 here means: a claim that contradicts its cited source, or a number stated as fact with no source and no ⚠; a contradiction the PR creates between documents; a design that breaks an AGENTS.md invariant; a decision that blocks a ticket from starting. Field layouts, edge cases, test cases and naming are not reported: the ticket settles them."
+# Implementation detail is left to tickets, where tests settle it.
+DOCS_CHECKLIST="This PR changes only documentation. P0/P1 here: a claim contradicting its source, or a number stated as fact with no source and no ⚠; a contradiction between documents; a design that breaks an AGENTS.md invariant; a decision that blocks a ticket from starting; wording that would lead a reader to build something wrong. Field layouts, edge cases, test cases and naming are not reported."
 
 # docs if every changed path (one per line) is Markdown, else code.
 mode_of() { grep -qv '\.md$' <<<"$1" && echo code || echo docs; }
@@ -136,15 +132,14 @@ Between the <delta> tags is everything this PR changed since that review (commit
 <delta>
 $DELTA
 </delta>
-1. A previous P0/P1 is fixed when the normal-use failure it described no longer happens; what remains is a finding only if it meets the rules above. Report each P0/P1 not fixed again, as a finding.
-2. Report a new P1 only if it is in the delta; a new P0 anywhere.
-3. Nothing else is reported: with no finding, PASS."
+1. A previous P0/P1 is fixed when its failure or cost is gone; what remains is a finding only if it meets the rules above. Report each P0/P1 not fixed again, as a finding.
+2. Report a new P1 only if it is in the delta; a new P0 anywhere."
 else
   PROMPT="$PROMPT
 
 This is the first full review: report every P0/P1 you find in this one pass. Later rounds block only on what changes after it."
   [ -n "$PREV_REVIEW" ] && PROMPT="$PROMPT
-$FENCE Report again, as a finding, any of its P0/P1 findings whose normal-use failure still happens, then apply the rules above to the whole PR as usual.
+$FENCE Report again, as a finding, any of its P0/P1 findings whose failure or cost remains, then apply the rules above to the whole PR.
 <previous_review>
 $PREV_REVIEW
 </previous_review>"

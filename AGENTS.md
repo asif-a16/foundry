@@ -85,7 +85,7 @@ Claude Code and Antigravity: `/work`. **Codex:** follow these steps.
 3. Update ARCHITECTURE.md if interfaces changed. Write an ADR for non-obvious choices.
 4. Before the first push, on your diff against `origin/main`:
    - **Self-review** for bugs; fix every finding. Claude Code: `/code-review`. **Codex, Antigravity:** by hand, against `CODE_CHECKLIST` in `scripts/xreview.sh`.
-   - **Quality pass:** simplify, de-duplicate, cut comments. Claude Code: `/simplify`. **Codex, Antigravity:** by hand. Cross-review blocks on what it misses: duplication, unused or speculative code, comments that restate code.
+   - **Quality pass:** simplify, de-duplicate, cut comments. Claude Code: `/simplify`. **Codex, Antigravity:** by hand. Cross-review blocks on what it misses: dead code, duplication, needed simplification, comments that restate code.
 5. Pull requests (below), ending merged. `log` the outcome in one line.
 6. Stop: one ticket per session (plus any fix ticket it waits on), so the next starts with a fresh context. Stop once it is merged or blocked; a fix ticket you filed is run, not a reason to stop, unless it needs the owner. Nothing claimable → `log "idle: queue empty"` and stop. End with one line: ticket, PR, status.
 - **New phase:** write its detailed ticket specs from `docs/tickets/_TEMPLATE.md` (PR), then `sync` after merge.

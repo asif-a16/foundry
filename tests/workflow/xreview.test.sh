@@ -99,7 +99,7 @@ check "record without its base: full review" '! grep -q "^<delta>$" "$cap" && gr
 rm -f "$state"
 review "Cross-review: BLOCKING\n- [P1] old finding\n\nReviewer: codex\nReviewed commit: $c1" FAKE_HEAD="$c2"
 check "PR comment alone: context only, full rules" \
-  'grep -q "old finding" "$cap" && grep -q "any of its P0/P1 findings whose normal-use failure still happens, then apply the rules above to the whole PR" "$cap" && ! grep -q "^<delta>$" "$cap"'
+  'grep -q "old finding" "$cap" && grep -q "any of its P0/P1 findings whose failure or cost remains, then apply the rules above to the whole PR" "$cap" && ! grep -q "^<delta>$" "$cap"'
 
 printf 'Cross-review: PASS\n\nReviewed commit: %s\nReviewed base: %s\n' 3333333333333333333333333333333333333333 "$base" > "$state"
 review "" FAKE_HEAD="$c2"
@@ -160,7 +160,7 @@ check "invalid XREVIEW_EFFORT is rejected" '[ ! -e "$bin/args" ]'
 mkdir -p "$bin/core/scripts" "$bin/core/project"; cp "$root/scripts/xreview.sh" "$bin/core/scripts/"
 printf "PROJECT_RISKY='^fx/'\nPROJECT_CHECKLIST='Project rule: no globals.'\n" > "$bin/core/project/review.sh"
 rm -f "$state"; XR="$bin/core/scripts/xreview.sh" review "" FAKE_HEAD="$c3"
-check "project review.sh: its foundation path is high, its checklist is in the prompt" '[ "$(effort)" = high ] && grep -q "^Project rule: no globals.$" "$cap"'
+check "code review: maintenance checklist and the project's in the prompt, its foundation path is high" '[ "$(effort)" = high ] && grep -q "^- dead code: " "$cap" && grep -q "^- duplication: " "$cap" && grep -q "^- simplification: " "$cap" && grep -q "^Project rule: no globals.$" "$cap"'
 git checkout -q -b claude/project "$base" || fails=1
 mkdir -p project; echo "# tools" > project/setup.sh; git add .; commit -m c10; c10="$(git rev-parse HEAD)"
 rm -f "$state"; review "" FAKE_HEAD="$c10"
