@@ -3,13 +3,6 @@
   "next": 24,
   "open": [
    {
-    "n": 3,
-    "target": "P0",
-    "by": "claude",
-    "at": "2026-12-11 13:43Z",
-    "text": "PR #7 review P2: log archiving trims by '- ' lines; a multiline log entry would lose continuation lines. log/followup close collapse whitespace today, so check whether any writer can produce one before fixing."
-   },
-   {
     "n": 4,
     "target": "P2",
     "by": "claude",
