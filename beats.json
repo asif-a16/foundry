@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 22,
+  "next": 23,
   "open": [
    {
     "n": 3,
@@ -92,6 +92,13 @@
     "by": "claude",
     "at": "2026-12-16 00:12Z",
     "text": "new.mjs: offline test with a stub gh that checks repo creation runs gh repo edit --delete-branch-on-merge (PR #18 review)"
+   },
+   {
+    "n": 22,
+    "target": "P1",
+    "by": "claude",
+    "at": "2026-12-16 01:30Z",
+    "text": "merge.sh: re-read the latest cross-review after the CI wait; a BLOCKING review posted meanwhile is missed (PR #19 review)."
    }
   ]
  },
