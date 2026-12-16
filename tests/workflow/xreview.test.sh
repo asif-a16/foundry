@@ -89,7 +89,7 @@ check "findings: problem, why and fix; PASS says looks good" 'grep -q "Why: <the
 
 review "" FAKE_HEAD="$c2"
 check "re-review: delta since the stored commit, delta-only blocking" \
-  'grep -q "^+two$" "$cap" && grep -q "^<delta>$" "$cap" && grep -q "only if it is in the delta" "$cap" && grep -q "commit $c1" "$cap" && grep -q "what remains is a finding only if it meets the rules above" "$cap"'
+  'grep -q "^+two$" "$cap" && grep -q "^<delta>$" "$cap" && grep -q "only if it is in the delta" "$cap" && grep -q "commit $c1" "$cap" && grep -q "what remains is a finding only if it meets the rules above. Report each P0/P1 not fixed again" "$cap"'
 check "re-review: a file reverted to base stays in the delta" 'grep -q "^-check$" "$cap"'
 
 printf 'Cross-review: PASS\n\nReviewed commit: %s\n' "$c1" > "$state"
@@ -99,7 +99,7 @@ check "record without its base: full review" '! grep -q "^<delta>$" "$cap" && gr
 rm -f "$state"
 review "Cross-review: BLOCKING\n- [P1] old finding\n\nReviewer: codex\nReviewed commit: $c1" FAKE_HEAD="$c2"
 check "PR comment alone: context only, full rules" \
-  'grep -q "old finding" "$cap" && grep -q "apply the rules above to the whole PR" "$cap" && ! grep -q "^<delta>$" "$cap"'
+  'grep -q "old finding" "$cap" && grep -q "any of its P0/P1 findings whose normal-use failure still happens, then apply the rules above to the whole PR" "$cap" && ! grep -q "^<delta>$" "$cap"'
 
 printf 'Cross-review: PASS\n\nReviewed commit: %s\nReviewed base: %s\n' 3333333333333333333333333333333333333333 "$base" > "$state"
 review "" FAKE_HEAD="$c2"
