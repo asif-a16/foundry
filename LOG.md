@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-16 01:39Z · claude@main · P1-04 dropped by owner (PR #19 closed, PR #20 merged): core changes go upstream by hand, no tool or gate.
 - 2026-12-16 01:39Z · claude@main · closed F23 P1 · claude 2026-12-16 01:30Z · upstream: core_mark (guard.sh awk) and upstream.mjs gate parse the Core: line separately; one parser if it ever drifts (PR #19 review). — dropped with P1-04 (PR #20)
 - 2026-12-16 01:39Z · claude@main · closed F20 P1-04 · claude 2026-12-15 22:34Z · new.mjs records only base, not foundry's location: its origin URL can carry credentials. P1-04 decides how a project finds foundry (PR #15). — dropped with P1-04 (PR #20)
 - 2026-12-16 01:39Z · claude@main · closed F17 P1-04 · claude 2026-12-15 22:14Z · Decide how a PR marks a core change upstream or local (label, body field or file) so the merge step can check it (PR #14 review). — dropped with P1-04 (PR #20)
