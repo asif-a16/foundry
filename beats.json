@@ -52,13 +52,6 @@
     "text": "Owner: repos must not depend on any one machine (tools, PATH, paths, or being online). Windows CI stays on the self-hosted runner foundry-ci-windows for now (owner 2026-12-15); P1-05 decides how CI stays green when no self-hosted machine is on."
    },
    {
-    "n": 17,
-    "target": "P1-04",
-    "by": "claude",
-    "at": "2026-12-15 22:14Z",
-    "text": "Decide how a PR marks a core change upstream or local (label, body field or file) so the merge step can check it (PR #14 review)."
-   },
-   {
     "n": 19,
     "target": "P2",
     "by": "claude",
