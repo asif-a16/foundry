@@ -24,13 +24,6 @@
     "text": ".githooks/pre-push is tracked 100644, so Linux/macOS git skips it and main pushes are not blocked there; fix with git update-index --chmod=+x (guard file: owner merges). From PR #10 review."
    },
    {
-    "n": 16,
-    "target": "P1-05",
-    "by": "claude",
-    "at": "2026-12-15 22:05Z",
-    "text": "Owner: repos must not depend on any one machine (tools, PATH, paths, or being online). Windows CI stays on the self-hosted runner foundry-ci-windows for now (owner 2026-12-15); P1-05 decides how CI stays green when no self-hosted machine is on."
-   },
-   {
     "n": 19,
     "target": "P2",
     "by": "claude",

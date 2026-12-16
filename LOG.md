@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-16 01:52Z · claude@main · closed F16 P1-05 · claude 2026-12-15 22:05Z · Owner: repos must not depend on any one machine (tools, PATH, paths, or being online). Windows CI stays on the self-hosted runner foundry-ci-windows for now (owner 2026-12-15); P1-05 decides how CI stays green when no self-hosted machine is on. — dropped with P1-05 (PR #21)
 - 2026-12-16 01:52Z · claude@main · closed F15 P1-05 · claude 2026-12-15 21:39Z · This machine has a hand-made runner in C:\Users\a\actions-runner\foundry, label foundry-ci-windows; old runner 'foundry-windows' (id 22) lacks bash. Replace both with the P1-05 command. — dropped with P1-05 (PR #21)
 - 2026-12-16 01:52Z · claude@main · closed F14 P1-05 · claude 2026-12-15 21:39Z · Settle Linux 'start at logon without admin' and repo-scope registration token; unique runner names per machine without committing host names (PR #13 review). — dropped with P1-05 (PR #21)
 - 2026-12-16 01:52Z · claude@main · closed F13 P1-05 · claude 2026-12-15 21:39Z · Setup entry point must need nothing preinstalled (no bash on a bare Windows): e.g. PowerShell bootstrap or node script; record in an ADR (PR #13 review). — dropped with P1-05 (PR #21)
