@@ -14,5 +14,5 @@ Status: todo · doing · blocked · review · done.
 | P2-02 | New project from the template | P2-01 | claude | done | claude/p2-02-new-project | 15 |  |
 | P2-03 | End-to-end new-project test | P2-02 | claude | done | claude/p2-03-p2-03-e2e-test | 16 |  |
 | P1-03 | Antigravity as a third harness |  | claude | done | claude/p1-03-antigravity-harness | 17 |  |
-| P1-04 | Core changes flow back to foundry | P1-01 | claude | review | claude/p1-04-core-upstream | 19 |  |
+| P1-04 | Core changes flow back to foundry | P1-01 | claude | blocked | claude/p1-04-core-upstream | 19 | guard-file PR #19: owner merges by hand. Cross-review still BLOCKING after 4 rounds on design points ADR 0005 answers: gate checks the link+fingerprint, not foundry PR's final content; temp foundry clone not a worktree.mjs tree; check-base not required (GitHub Free private repos). Owner decides. |
 | P1-05 | Work from any machine | P1-01 |  | todo |  |  |  |
