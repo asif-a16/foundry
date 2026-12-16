@@ -54,8 +54,9 @@ expect "stale review"   feature "older commit"         FAKE_REVIEW="Cross-review
 expect "conflicts"      feature "conflicts with main"  FAKE_MERGEABLE=CONFLICTING FAKE_REVIEW="$(pass feature)" FAKE_CI=pass
 expect "ci failed"      feature "CI check is fail"     FAKE_REVIEW="$(pass feature)" FAKE_CI=fail
 expect "all green"      feature "MERGE CALLED"         FAKE_REVIEW="$(pass feature)" FAKE_CI=pass
-expect "UI change"      feature "UI change: no" FAKE_REVIEW="$(pass feature yes)" FAKE_CI=pass
-expect "no UI verdict"  feature "UI change: no" FAKE_REVIEW="Cross-review: PASS\nReviewed commit: $(git rev-parse origin/feature)" FAKE_CI=pass
+expect "UI change"      feature "marks it a UI change" FAKE_REVIEW="$(pass feature yes)" FAKE_CI=pass
+expect "both verdicts"  feature "marks it a UI change" FAKE_REVIEW="$(pass feature 'yes\nUI change: no')" FAKE_CI=pass
+expect "no UI verdict"  feature "no UI verdict" FAKE_REVIEW="Cross-review: PASS\nReviewed commit: $(git rev-parse origin/feature)" FAKE_CI=pass
 expect "own merge.sh without the guard check" own-merge "touches guard files (scripts/merge.sh)" FAKE_REVIEW="$(pass own-merge)" FAKE_CI=pass
 expect "path removed from own guard list"     guard-list "touches guard files (guard.toml#guard scripts/check.sh)" FAKE_REVIEW="$(pass guard-list)" FAKE_CI=pass
 expect "project guard file"                  project-gate "touches guard files (fx/gate.sh)" FAKE_REVIEW="$(pass project-gate)" FAKE_CI=pass

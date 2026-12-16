@@ -86,6 +86,8 @@ check "first review: patch from git at the pinned head, asks for every P0/P1, no
 check "first review: stores head and base in one record, no temp left" \
   'grep -q "^Reviewed commit: $c1$" "$state" && [ "$(tail -1 "$state")" = "Reviewed base: $base" ] && [ -z "$(ls "$state".* 2>/dev/null)" ]'
 check "findings carry a fix and evidence" 'grep -q "Fix: <replacement text" "$cap" && grep -q "its only problem" "$cap"'
+review "" FAKE_HEAD="$c1" FAKE_OUT="Cross-review: PASS\nUI change: yes"
+check "a UI verdict is posted" 'grep -qx "UI change: yes" "$posted"'
 rm -f "$posted"; review "" FAKE_HEAD="$c1" FAKE_OUT="Cross-review: PASS"
 check "asks for a UI verdict; a review without one is not posted" 'grep -q "'"'"'UI change: yes'"'"'" "$cap" && [ ! -e "$posted" ] && grep -q malformed "$bin/err"'
 
