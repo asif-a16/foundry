@@ -24,13 +24,6 @@
     "text": ".githooks/pre-push is tracked 100644, so Linux/macOS git skips it and main pushes are not blocked there; fix with git update-index --chmod=+x (guard file: owner merges). From PR #10 review."
    },
    {
-    "n": 15,
-    "target": "P1-05",
-    "by": "claude",
-    "at": "2026-12-15 21:39Z",
-    "text": "This machine has a hand-made runner in C:\\Users\\a\\actions-runner\\foundry, label foundry-ci-windows; old runner 'foundry-windows' (id 22) lacks bash. Replace both with the P1-05 command."
-   },
-   {
     "n": 16,
     "target": "P1-05",
     "by": "claude",
