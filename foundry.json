@@ -1,5 +1,7 @@
 {
   "core": [
+    ".agents/hooks.json",
+    ".agents/skills/work/SKILL.md",
     ".claude/commands/work.md",
     ".claude/settings.json",
     ".codex/hooks.json",
@@ -25,8 +27,8 @@
     "scripts/xreview.sh",
     "tests/workflow/brain.test.mjs",
     "tests/workflow/check.test.sh",
-    "tests/workflow/codex-hooks.test.mjs",
     "tests/workflow/core.test.mjs",
+    "tests/workflow/hooks.test.mjs",
     "tests/workflow/merge.test.sh",
     "tests/workflow/worktree.test.mjs",
     "tests/workflow/xreview.test.sh"

@@ -1,0 +1,27 @@
+{
+  "brain": {
+    "SessionStart": [
+      {
+        "command": "node ../scripts/hook.mjs show --as antigravity --inject",
+        "timeout": 60
+      }
+    ],
+    "PreInvocation": [
+      {
+        "command": "node ../scripts/hook.mjs watch --hook --as antigravity --inject",
+        "timeout": 15
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "command": "node ../scripts/hook.mjs beat --hook --as antigravity --inject",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

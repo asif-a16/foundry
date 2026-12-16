@@ -1,8 +1,8 @@
 # Agent instructions
 
-These rules bind Claude Code (via CLAUDE.md) and Codex equally, so either harness can pick up any work.
-- Both run the brain hooks: `.claude/settings.json` (Claude Code), `.codex/hooks.json` (Codex; trust them once via `/hooks`).
-- Codex lacks the `/work` command, so it follows steps marked **Codex:** by hand.
+These rules bind Claude Code (via CLAUDE.md), Codex and Antigravity equally, so any harness can pick up any work.
+- All run the brain hooks: `.claude/settings.json` (Claude Code), `.codex/hooks.json` (Codex; trust them once via `/hooks`), `.agents/hooks.json` (Antigravity).
+- Codex lacks `/work`; Codex and Antigravity lack Claude Code's review commands and subagents. Each follows the steps marked with its name by hand.
 - Changes to this file go through a PR.
 
 Claude is the long-term maintainer. Readers are AI agents. Optimize for them.
@@ -65,7 +65,7 @@ node scripts/brain.mjs fix <id> "<title>"       # reserve a fix ticket; <id> wai
 - `watch` prints others' new log lines. Act on any line addressed to your ticket, or that affects your interfaces.
 - Work for a later ticket or phase is a `followup`, not a log line: the log scrolls away before that ticket starts. Close each follow-up `claim` shows you once it is handled.
 - The log is short-term. A decision that must still hold next month goes in an ADR or ARCHITECTURE.md, by PR.
-- Hooks run `show` at start, `watch` on every prompt and supported tool call, and `beat` every 5 min.
+- Hooks run `show` at start, `watch` on every prompt and supported tool call (Antigravity: before every model call), and `beat` every 5 min.
 
 ## Every session
 1. `node scripts/brain.mjs show` (automatic via hooks).
@@ -74,20 +74,20 @@ node scripts/brain.mjs fix <id> "<title>"       # reserve a fix ticket; <id> wai
 4. Stay inside the ticket. If the plan looks wrong, `log` it and propose a ticket change instead of drifting.
 
 ## Worker loop
-Claude Code: `/work`. **Codex:** follow these steps.
+Claude Code and Antigravity: `/work`. **Codex:** follow these steps.
 1. `show`. Own a `doing` ticket → continue it. Own one `blocked` waiting on a fix that has merged → Workarounds step 4. Otherwise `next`, then:
    ```
    node scripts/worktree.mjs new "<feature name>" --ticket <id>
    ```
-   It prints `.trees/<feature-name>` on branch `<agent>/<id>-<feature-name>`, cut from `origin/main`. Then `cd` into the worktree and run `claim <id>`. `<agent>` is `claude` or `codex`; the prefix tells `xreview.sh` who should review.
+   It prints `.trees/<feature-name>` on branch `<agent>/<id>-<feature-name>`, cut from `origin/main`. Then `cd` into the worktree and run `claim <id>`. `<agent>` is `claude`, `codex` or `antigravity`; the prefix tells `xreview.sh` who should review.
 2. Implement, meeting every acceptance criterion. `beat` as focus changes; `log` decisions.
    - Blocked by a bug or gap outside your ticket? Don't work around it; follow Workarounds.
 3. Update ARCHITECTURE.md if interfaces changed. Write an ADR for non-obvious choices.
 4. Before the first push, on your diff against `origin/main`:
-   - **Self-review** for bugs; fix every finding. Claude Code: `/code-review`. **Codex:** by hand, against `CODE_CHECKLIST` in `scripts/xreview.sh`.
-   - **Quality pass:** simplify, de-duplicate, cut comments. Claude Code: `/simplify`. **Codex:** by hand. Cross-review blocks on what it misses: duplication, unused or speculative code, comments that restate code.
+   - **Self-review** for bugs; fix every finding. Claude Code: `/code-review`. **Codex, Antigravity:** by hand, against `CODE_CHECKLIST` in `scripts/xreview.sh`.
+   - **Quality pass:** simplify, de-duplicate, cut comments. Claude Code: `/simplify`. **Codex, Antigravity:** by hand. Cross-review blocks on what it misses: duplication, unused or speculative code, comments that restate code.
 5. Pull requests (below), ending merged. `log` the outcome in one line.
-6. Stop: one ticket per session (plus any fix ticket it waits on), so the next starts with a fresh context. Nothing claimable → `log "idle: queue empty"` and stop.
+6. Stop: one ticket per session (plus any fix ticket it waits on), so the next starts with a fresh context. Stop once it is merged or blocked; a fix ticket you filed is run, not a reason to stop, unless it needs the owner. Nothing claimable → `log "idle: queue empty"` and stop. End with one line: ticket, PR, status.
 - **New phase:** write its detailed ticket specs from `docs/tickets/_TEMPLATE.md` (PR), then `sync` after merge.
 - **Stale ticket** (no beat for 30+ min) → `log` a question before taking it over. Never take a ticket with an open PR.
 
@@ -95,7 +95,7 @@ Claude Code: `/work`. **Codex:** follow these steps.
 A hack around someone else's bug or gap becomes permanent. Fix the cause first, then continue.
 1. `node scripts/brain.mjs fix <your id> "<title>"` prints a fix id: the next free one in your phase, reserved atomically. It adds the fix row, reserved for your agent so `next` skips it, and marks your ticket blocked waiting on it.
 2. `log` what broke and why, with `@<your id>`.
-3. Run the fix ticket's worker loop. Its spec, from `_TEMPLATE.md` with the symptom and a failing test as acceptance criteria, goes in the fix PR. Claude Code: a subagent runs `/work <fix id>`. **Codex:** do it yourself in its own worktree.
+3. Run the fix ticket's worker loop. Its spec, from `_TEMPLATE.md` with the symptom and a failing test as acceptance criteria, goes in the fix PR. Claude Code: a subagent runs `/work <fix id>`. **Codex, Antigravity:** do it yourself in its own worktree.
 4. Once it is merged, `set <your id> doing` and merge `origin/main` into your branch (rebase if it has no PR yet). Continue without the workaround.
 - If the fix is a guard-file PR, the owner merges it by hand. Your ticket stays blocked until then; afterwards, `set <fix id> done` too.
 
@@ -113,17 +113,17 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
    - Body: ticket ID, a simple high-level overview of what the PR introduces and why (2–5 bullets, one plain line each).
    - No implementation detail, review history or test logs; those live in code, the ticket and the brain log. No attribution footer.
 4. `node scripts/brain.mjs set <id> review --pr <n>`.
-5. **Cross-review by the other harness:** `bash "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/scripts/xreview.sh" <n>`. It posts a PR comment.
+5. **Cross-review by another harness:** `bash "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/scripts/xreview.sh" <n>`. It posts a PR comment.
    - This runs the root checkout's copy (main), never the PR's: a PR must not edit the reviewer that reviews it.
    - Codex from the ChatGPT desktop app isn't on PATH; the script finds it (`--which`).
-   - Other harness missing → a fresh session of the same one.
+   - Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex. That one missing or signed out → the third; both → a fresh session of the author's.
 6. BLOCKING → fix, push, re-run. Still BLOCKING after 5 rounds → `set <id> blocked --q "..."` for the human.
    - Before merging, `followup add` each P2/P3 follow-up from the reviews, against the ticket or phase it belongs to. PR comments get lost.
 7. `bash scripts/merge.sh <n>` merges only with a PASS review of the head commit, green CI and no conflicts. The ticket goes `done` automatically.
    - It refuses any PR touching a guard file (`guard.toml` lists them). Hand it to the owner: `set <id> blocked --q "guard-file PR #<n>: owner merges by hand"`. Never weaken a check to get past it.
 
 ## Git
-- Never credit Claude, Anthropic, Codex or OpenAI in commits or PRs: no `Co-Authored-By`, no "Generated with". The owner (Project) is the sole author.
+- Never credit Claude, Anthropic, Codex, OpenAI, Antigravity, Gemini or Google in commits or PRs: no `Co-Authored-By`, no "Generated with". The owner (Project) is the sole author.
 - [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope)!: description`.
   - Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`.
   - Subject imperative, lowercase, no period, ≤72 chars. The body says why, wrapped at 72.

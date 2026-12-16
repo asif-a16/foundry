@@ -15,7 +15,7 @@ A third model adds an independent reviewer and more parallel workers. Every gene
 - Hooks (`.agents/hooks.json`; `SessionStart`, `PreInvocation`, `PostToolUse`; output via `injectSteps`): https://antigravity.google/docs/hooks/
 - Skills as slash commands (`.agents/skills/<name>/SKILL.md`): https://antigravity.google/docs/migration/workflows-to-skills/
 - Headless reviewer (`agy -p`, `--model`, `--effort`): https://antigravity.google/docs/cli/headless/
-- `scripts/brain.mjs` (`agent()`), `scripts/hook.mjs`, `scripts/xreview.sh`, `tests/workflow/codex-hooks.test.mjs`.
+- `scripts/brain.mjs` (`agent()`), `scripts/hook.mjs`, `scripts/xreview.sh`, `tests/workflow/hooks.test.mjs`.
 
 ## Interfaces
 - Produces: agent name `antigravity` (branch prefix `antigravity/`); `.agents/hooks.json`; Antigravity `/work`; reviewer choice across three harnesses.

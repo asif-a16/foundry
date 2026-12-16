@@ -2,12 +2,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 const fs_mkdir = (d) => mkdirSync(d, { recursive: true });
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { create, listWorktrees, prune, remove, slugify, treeProcesses } from "../../scripts/worktree.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { create, harness, listWorktrees, prune, remove, slugify, treeProcesses } from "../../scripts/worktree.mjs";
 
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 process.env.BRAIN_AGENT = "claude";
@@ -46,6 +46,26 @@ function commitIn(dir, file) {
   git(dir, "add", "-A");
   git(dir, "commit", "--quiet", "-m", file);
 }
+
+test("new names the branch after the harness that runs it", (t) => {
+  const root = repo(t);
+  // A copy of node named agy stands in for Antigravity, which sets no environment marker.
+  const agy = join(root, "..", `agy${process.platform === "win32" ? ".exe" : ""}`);
+  copyFileSync(process.execPath, agy);
+  const env = { ...process.env };
+  delete env.BRAIN_AGENT;
+  delete env.CLAUDECODE;
+  execFileSync(agy, [fileURLToPath(new URL("../../scripts/worktree.mjs", import.meta.url)), "new", "Side thing"], { cwd: root, env, stdio: "ignore" });
+  assert.equal(git(join(root, ".trees", "side-thing"), "branch", "--show-current"), "antigravity/side-thing");
+});
+
+test("harness: the nearest codex or antigravity ancestor, else codex", () => {
+  const chain = (...names) => names.map((name, i) => ({ pid: i + 1, ppid: i + 2, name }));
+  assert.equal(harness(chain("node.exe", "bash.exe", "explorer.exe"), 1), "codex");
+  assert.equal(harness(chain("node", "agy", "codex"), 1), "antigravity");
+  assert.equal(harness(chain("node", "Antigravity.exe"), 1), "antigravity");
+  assert.equal(harness([{ pid: 1, ppid: 1, name: "node" }], 1), "codex"); // a pid cycle ends the walk
+});
 
 test("slugify makes human-readable folder names", () => {
   assert.equal(slugify("Raw crypto feed recorder!"), "raw-crypto-feed-recorder");

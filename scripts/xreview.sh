@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Cross-review a PR with the *other* harness (Claude Code ↔ Codex) and post it as a PR comment.
-#   bash scripts/xreview.sh <pr> [--author claude|codex]   # default: from branch prefix, else claude
+# Cross-review a PR with another harness (Claude Code, Codex, Antigravity) and post it as a PR comment.
+#   bash scripts/xreview.sh <pr> [--author claude|codex|antigravity]   # default: from branch prefix, else claude
 #   bash scripts/xreview.sh --which                         # print the Codex binary it would use
 #   bash scripts/xreview.sh --mode <pr>                     # print docs|code: which checklist the PR gets
-# Falls back to a fresh session of the same harness when the other one is missing.
+# Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex. If that one is missing or
+# signed out, the third harness; if both are, a fresh session of the author's.
 #
 # Policy (docs/WORKFLOW.md): block only on P0/P1 problems this PR introduces;
 # everything else is a follow-up. Without that limit, each round reads further into old
@@ -64,11 +65,11 @@ case "${1:-}" in
   --mode)  mode_of "$(gh pr diff "${2:?usage: xreview.sh --mode <pr>}" --name-only)"; exit 0 ;;
 esac
 
-PR="${1:?usage: xreview.sh <pr> [--author claude|codex]}"
+PR="${1:?usage: xreview.sh <pr> [--author claude|codex|antigravity]}"
 HEAD_REF="$(gh pr view "$PR" --json headRefName --jq .headRefName)"
 AUTHOR="${HEAD_REF%%/*}"
-[ "${2:-}" = "--author" ] && AUTHOR="${3:?claude or codex}"
-case "$AUTHOR" in claude|codex) ;; *) AUTHOR=claude;; esac
+[ "${2:-}" = "--author" ] && AUTHOR="${3:?claude, codex or antigravity}"
+case "$AUTHOR" in claude|codex|antigravity) ;; *) AUTHOR=claude;; esac
 
 # Right after a push GitHub can still report the old head; a review pinned to it is useless to merge.sh.
 # Wait for what was actually pushed (ls-remote), so it works from any checkout (reviews are often run
@@ -92,7 +93,7 @@ MODE="$(mode_of "$FILES_NOW")"
 CHECKLIST="$CODE_CHECKLIST"; [ "$MODE" = docs ] && CHECKLIST="$DOCS_CHECKLIST"
 # Path-triggered addenda focus the one reviewer where these PRs carry their risk. One prompt, not
 # parallel reviewers: extra fresh readers per round undo convergence (docs/WORKFLOW.md).
-SECURITY_PATHS='^(scripts|project|\.githooks|\.github)/|^(\.claude/settings\.json|\.codex/hooks\.json)$'
+SECURITY_PATHS='^(scripts|project|\.githooks|\.github)/|^(\.claude/settings\.json|\.codex/hooks\.json|\.agents/hooks\.json)$'
 grep -qE "$SECURITY_PATHS" <<<"$FILES_NOW" && CHECKLIST="$CHECKLIST
 Scripts, hooks or CI changed: check for secrets in code or logs, and shell injection from PR-controlled input (branch names, paths, comments). Either is P1."
 PROMPT="$POLICY
@@ -147,13 +148,23 @@ $PREV_REVIEW
 </previous_review>"
 fi
 
-out="$(mktemp)"; trap 'rm -f "$out"' EXIT
+out="$(mktemp)"; WS=""; trap 'rm -rf "$out" "$WS"' EXIT
 CODEX="$(find_codex || true)"
-have() { case "$1" in codex) [ -n "$CODEX" ];; claude) command -v claude >/dev/null 2>&1;; esac; }
-OTHER=codex; [ "$AUTHOR" = codex ] && OTHER=claude
-if have "$OTHER"; then REVIEWER="$OTHER"
-elif have "$AUTHOR"; then REVIEWER="$AUTHOR"; echo "no $OTHER found; reviewing with a fresh $AUTHOR session" >&2
-else echo "neither codex nor claude found" >&2; exit 1; fi
+# Signed in, not just installed: a signed-out reviewer returns nothing, and the author would review itself.
+have() {
+  case "$1" in
+    codex) [ -n "$CODEX" ] && "$CODEX" login status ;;
+    claude) command -v claude && claude auth status ;;
+    antigravity) command -v agy && agy login --status ;;
+  esac >/dev/null 2>&1 </dev/null
+}
+case "$AUTHOR" in claude) ORDER="codex antigravity";; codex) ORDER="antigravity claude";; antigravity) ORDER="claude codex";; esac
+REVIEWER=""
+for h in $ORDER; do have "$h" && { REVIEWER="$h"; break; }; done
+if [ -z "$REVIEWER" ]; then
+  have "$AUTHOR" || { echo "no harness installed and signed in (codex, claude, agy)" >&2; exit 1; }
+  REVIEWER="$AUTHOR"; echo "no other harness signed in; reviewing with a fresh $AUTHOR session" >&2
+fi
 
 # Pinned so the gate does not drift with the user's Codex default. Effort scales with what the
 # reviewer must read (the delta on a re-review): a small PR or fix round does not need high effort,
@@ -184,6 +195,22 @@ if [ "$REVIEWER" = codex ]; then
   MODEL_NOTE="$CODEX_MODEL, effort $EFFORT: $WHY"
   printf '%s\n\n%s\n' "$PROMPT" "$DIFF" | "$CODEX" exec -m "$CODEX_MODEL" -c "model_reasoning_effort=\"$EFFORT\"" \
     -s read-only - -o "$out" >/dev/null || true
+elif [ "$REVIEWER" = antigravity ]; then
+  echo "reviewer: antigravity (author: $AUTHOR, $MODE checklist, effort $EFFORT: $WHY)"
+  # Antigravity names a model per effort level.
+  AGY_MODEL="gemini-4-neon-$EFFORT"
+  MODEL_NOTE="$AGY_MODEL: $WHY"
+  # Antigravity has no flag to skip workspace hooks, so it reviews a copy of main without them: a PR
+  # cannot change its reviewer. Default mode, not plan (which asks for an outline, not a verdict); deny
+  # rules hold in every mode and beat any allow rule the user set, so nothing is written, run or fetched.
+  # The prompt goes in a file: with the diff it can exceed the Windows command-line limit.
+  WS="$(mktemp -d)"
+  git fetch -q origin main
+  git archive origin/main | tar -x -C "$WS"
+  rm -f "$WS/.agents/hooks.json"
+  printf '%s\n\n%s\n' "$PROMPT" "$DIFF" > "$WS/.xreview-prompt.md"
+  (cd "$WS" && agy -p "Follow the instructions in .xreview-prompt.md in this folder." --model "$AGY_MODEL" \
+    --settings '{"agentMode":"","permissions":{"deny":["write_file(*)","command(*)","mcp(*)","read_url(*)","execute_url(*)"]}}') > "$out" || true
 else
   echo "reviewer: claude (author: $AUTHOR, $MODE checklist, default model and effort)"
   MODEL_NOTE="claude default model"

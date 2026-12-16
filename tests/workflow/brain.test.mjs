@@ -2,7 +2,7 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -302,4 +302,24 @@ test("watch reports shared-doc and project-layer changes on main, not other file
   const out = brain(b, "codex", "watch", "--force").stdout;
   assert.match(out, /main changed: project\/check\.sh\n/);
   assert.doesNotMatch(out, /fx\/app\.txt/);
+});
+
+test("whoami: --as, BRAIN_AGENT, CLAUDECODE, then the nearest codex or antigravity process above it", () => {
+  // Copies of node named like each harness stand in for it; spawn.js runs the rest of the chain.
+  const exe = (name) => { const p = join(tmp, name + (process.platform === "win32" ? ".exe" : "")); copyFileSync(process.execPath, p); return p; };
+  const agy = exe("agy"), codex = exe("codex");
+  const spawner = join(tmp, "spawn.js");
+  writeFileSync(spawner, 'process.stdout.write(require("child_process").execFileSync(process.argv[2], process.argv.slice(3)));');
+  const whoami = (parents, extra = {}, ...args) => {
+    const env = { ...envFor(""), ...extra };
+    if (!extra.BRAIN_AGENT) delete env.BRAIN_AGENT;
+    const chain = [...parents.flatMap((p) => [p, spawner]), process.execPath, BRAIN, "whoami", ...args];
+    return execFileSync(chain[0], chain.slice(1), { cwd: a, env, encoding: "utf8" }).trim();
+  };
+  assert.equal(whoami([agy]), "antigravity");
+  assert.equal(whoami([codex]), "codex");
+  assert.equal(whoami([agy, codex]), "codex");
+  assert.equal(whoami([agy], { CLAUDECODE: "1" }), "claude");
+  assert.equal(whoami([agy], { BRAIN_AGENT: "claude" }), "claude");
+  assert.equal(whoami([codex], {}, "--as", "antigravity"), "antigravity");
 });
