@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-16 02:11Z · claude@main · Owner simplified the plan: P1-04 and P1-05 dropped (PRs #20, #21 merged), low-value follow-ups closed. PR #22 (pre-push executable, F8) PASS; guard file, owner merges by hand. Queue empty.
 - 2026-12-16 02:11Z · claude@main · closed F8 P1 · claude 2026-12-14 19:38Z · .githooks/pre-push is tracked 100644, so Linux/macOS git skips it and main pushes are not blocked there; fix with git update-index --chmod=+x (guard file: owner merges). From PR #10 review. — fixed in PR #22 (guard file, owner merges): pre-push executable in foundry and in new repos, with tests
 - 2026-12-16 01:53Z · claude@main · closed F22 P1 · claude 2026-12-16 01:30Z · merge.sh: re-read the latest cross-review after the CI wait; a BLOCKING review posted meanwhile is missed (PR #19 review). — dropped by owner: keep foundry simple
 - 2026-12-16 01:53Z · claude@main · closed F21 P2 · claude 2026-12-16 00:12Z · new.mjs: offline test with a stub gh that checks repo creation runs gh repo edit --delete-branch-on-merge (PR #18 review) — dropped by owner: keep foundry simple
