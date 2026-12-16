@@ -16,7 +16,7 @@ Foundry sets up the infrastructure and stops. The new repo's agents plan and bui
 - **One core, many projects.** Every project starts on foundry's core and then owns its copy. A core improvement made in any project comes back to foundry, so every later project starts with it.
 - **No stack knowledge in foundry.** Every project-specific choice is made in the project, by its agents and owner, through its normal gates.
 - **Questions before files.** The planning ticket pins down the decisions that shape the project before agents build on them.
-- **Any machine.** The owner works from several machines. A repo assumes nothing is installed: one setup command checks any machine and names what is missing. CI runs on GitHub's runners unless the repo opts into its own.
+- **Any machine.** The owner works from several machines. With git and bash present, one setup command checks any machine and names what else is missing. CI runs on GitHub's runners unless the repo opts into its own.
 - **Least infrastructure.** Each file earns its place; every rule is either a check or one line of AGENTS.md.
 - **Proven on itself.** Foundry is built with the process it sets up.
 
