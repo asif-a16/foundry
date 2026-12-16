@@ -4,6 +4,8 @@ name: check-base
 # PR code still runs here, so the job gets a read-only token and no secrets.
 on:
   pull_request_target:
+    # edited: the body marks a core change upstream or local (scripts/upstream.mjs gate).
+    types: [opened, synchronize, reopened, edited]
 permissions:
   contents: read
 concurrency:
@@ -21,6 +23,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Before the overlay, so the base revision's copy judges the PR.
+      - name: Core changes are upstream or local
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch -q origin "$HEAD_SHA"
+          node scripts/upstream.mjs gate "$BASE" "$HEAD_SHA"
       - name: PR files with base guard files
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}

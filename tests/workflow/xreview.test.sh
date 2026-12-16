@@ -18,6 +18,7 @@ case "$*" in
     sha="$FAKE_HEAD"; [ "$n" -le "${FAKE_STALE:-0}" ] && sha=1111111111111111111111111111111111111111
     case "$*" in *baseRefName*) echo "$sha main" ;; *) echo "$sha" ;; esac ;;
   "pr view"*comments*)    printf '%b\n' "$FAKE_REVIEW" ;;
+  "pr view"*body*)        printf '%b\n' "${FAKE_BODY:-}" ;;
   "pr comment"*)          for a; do f="$a"; done; cat "$f" > "$POSTED" ;;
 esac
 EOF
@@ -157,7 +158,7 @@ check "XREVIEW_EFFORT overrides" '[ "$(effort)" = xhigh ]'
 rm -f "$bin/args"; review "" FAKE_HEAD="$c2" XREVIEW_EFFORT=max
 check "invalid XREVIEW_EFFORT is rejected" '[ ! -e "$bin/args" ]'
 
-mkdir -p "$bin/core/scripts" "$bin/core/project"; cp "$root/scripts/xreview.sh" "$bin/core/scripts/"
+mkdir -p "$bin/core/scripts" "$bin/core/project"; cp "$root/scripts/xreview.sh" "$root/scripts/upstream.mjs" "$bin/core/scripts/"
 printf "PROJECT_RISKY='^fx/'\nPROJECT_CHECKLIST='Project rule: no globals.'\n" > "$bin/core/project/review.sh"
 rm -f "$state"; XR="$bin/core/scripts/xreview.sh" review "" FAKE_HEAD="$c3"
 check "project review.sh: its foundation path is high, its checklist is in the prompt" '[ "$(effort)" = high ] && grep -q "^Project rule: no globals.$" "$cap"'
@@ -165,11 +166,19 @@ git checkout -q -b claude/project "$base" || fails=1
 mkdir -p project; echo "# tools" > project/setup.sh; git add .; commit -m c10; c10="$(git rev-parse HEAD)"
 rm -f "$state"; review "" FAKE_HEAD="$c10"
 check "project/ change: security checklist and high effort" '[ "$(effort)" = high ] && grep -q "^Scripts, hooks or CI changed" "$cap"'
+check "not made from foundry: no core-change checklist" '! grep -q "changes core files" "$cap"'
+
+# A repo made from foundry (foundry.json has base): a core change gets the upstream-or-local checklist.
+git checkout -q main && printf '{"core":["AGENTS.md"],"base":"%s"}\n' "$old" > foundry.json && git add foundry.json && commit -m made \
+  && git push -q origin main && git checkout -q -b claude/core && echo "rule 2" >> AGENTS.md && git add . && commit -m core || fails=1
+rm -f "$state"; review "" FAKE_HEAD="$(git rev-parse HEAD)" FAKE_BODY="Ticket: P1-01\nCore: local: <core>ours alone"
+check "core change: files, body marking fenced, upstream-or-local checklist" \
+  'grep -q "changes core files (AGENTS.md)" "$cap" && grep -qx "<core>Core: local: ours alone</core>" "$cap" && grep -q "would help any project" "$cap"'
 
 # Reviewer choice: Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex; then the
 # third harness; then a fresh session of the author's. Signed out counts as missing.
 git checkout -q claude/test || fails=1
-minimal="$bin:$bin/h:/usr/bin:/bin:$(dirname "$(command -v git)")"
+minimal="$bin:$bin/h:/usr/bin:/bin:$(dirname "$(command -v git)"):$(dirname "$(command -v node)")"
 who() { rm -f "$state" "$posted"; review "" FAKE_HEAD="$c2" PATH="$minimal" "$@"; sed -n 's/^Reviewer: \([a-z]*\) .*/\1/p' "$posted" 2>/dev/null; }
 check "claude PR: codex reviews"                 '[ "$(who FAKE_REF=claude/x)" = codex ]'
 check "claude PR, codex signed out: antigravity" '[ "$(who FAKE_REF=claude/x CODEX_OUT=1)" = antigravity ]'

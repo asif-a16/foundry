@@ -35,12 +35,12 @@ This repo's own rules (what it is, its invariants, its owner) are under Project,
 | `docs/decisions/` | ADRs | PR |
 | `docs/WORKFLOW.md` | Why the agent workflow and review rules are shaped as they are | PR |
 | `scripts/`, `tests/workflow/` | Agent tooling and its tests | PR |
-| `foundry.json` | Core file list and the foundry commit this repo started from (Layers) | foundry |
+| `foundry.json` | Core file list; the foundry commit this repo started from, and where foundry is (Layers) | foundry |
 | `project/` | This project's values that core files read (Layers) | PR |
 | `brain` branch: `TASKS.md`, `LOG.md`, `beats.json` | Live status, shared log, heartbeats | `node scripts/brain.mjs` only |
 
 ## Layers
-- **Core:** the files `foundry.json` lists, and this file down to the Project marker. Every repo starts with foundry's core and then owns its copy; foundry never pushes changes into it. `base` in `foundry.json` is the foundry commit the repo was created from (foundry itself has none).
+- **Core:** the files `foundry.json` lists, and this file down to the Project marker. Every repo starts with foundry's core and then owns its copy; foundry never pushes changes into it. `base` in `foundry.json` is the foundry commit the repo was created from, `foundry` the GitHub repo it came from (foundry itself has neither).
 - **Project layer:** everything else. Core files read this project's values from `project/`: `check.sh` (extra checks), `setup.sh` (extra tool checks), `guard.toml` (extra guard files), `review.sh` (extra foundation paths and review checklist), `ci/` (CI setup steps).
 - A project's own values go in `project/`. A core change is either upstream (it helps any project, so a matching foundry PR goes with it) or local (this repo only; the PR says why).
 - `tests/workflow/core.test.mjs` fails if a core file names a project path.
@@ -112,6 +112,7 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
    - Title in commit format.
    - Body: ticket ID, a simple high-level overview of what the PR introduces and why (2–5 bullets, one plain line each).
    - No implementation detail, review history or test logs; those live in code, the ticket and the brain log. No attribution footer.
+   - Changes a core file in a repo made from foundry? Upstream: `node scripts/upstream.mjs open <n> "<title>" "<reason>"` opens the matching foundry PR and adds `Core: upstream <url>` to this body. Its title and reason are about the core change only: foundry is public. Local: add the line `Core: local: <why only this repo>`. check-base fails until one is there; after later core changes, re-run `open` and close the old foundry PR.
 4. `node scripts/brain.mjs set <id> review --pr <n>`.
 5. **Cross-review by another harness:** `bash "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/scripts/xreview.sh" <n>`. It posts a PR comment.
    - This runs the root checkout's copy (main), never the PR's: a PR must not edit the reviewer that reviews it.

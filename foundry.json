@@ -23,6 +23,7 @@
     "scripts/hook.mjs",
     "scripts/merge.sh",
     "scripts/setup.sh",
+    "scripts/upstream.mjs",
     "scripts/worktree.mjs",
     "scripts/xreview.sh",
     "tests/workflow/brain.test.mjs",
@@ -30,6 +31,7 @@
     "tests/workflow/core.test.mjs",
     "tests/workflow/hooks.test.mjs",
     "tests/workflow/merge.test.sh",
+    "tests/workflow/upstream.test.mjs",
     "tests/workflow/worktree.test.mjs",
     "tests/workflow/xreview.test.sh"
   ],

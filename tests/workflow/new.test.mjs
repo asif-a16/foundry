@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const env = { ...process.env, GIT_CONFIG_COUNT: "2", GIT_CONFIG_KEY_0: "user.name", GIT_CONFIG_VALUE_0: "t", GIT_CONFIG_KEY_1: "user.email", GIT_CONFIG_VALUE_1: "t@test", GIT_ALLOW_PROTOCOL: "file" };
@@ -21,7 +21,9 @@ test("creates a green repo on the default template, pushed with a synced brain; 
     const r = create(dir, origin);
     assert.equal(r.status, 0, r.stdout + r.stderr);
 
-    assert.equal(JSON.parse(readFileSync(join(dir, "foundry.json"), "utf8")).base, git(ROOT, "rev-parse", "HEAD"));
+    const manifest = JSON.parse(readFileSync(join(dir, "foundry.json"), "utf8"));
+    assert.equal(manifest.base, git(ROOT, "rev-parse", "HEAD"));
+    assert.equal(manifest.foundry, resolve(ROOT));
     const agents = readFileSync(join(dir, "AGENTS.md"), "utf8");
     assert.match(agents, /## Project\ndemo: A demo app\.\n- Owner and sole git author: t\./);
     assert.equal(agents.split("<!-- project:").length, 2);

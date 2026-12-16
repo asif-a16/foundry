@@ -31,7 +31,7 @@ Decisions only; detail lives in tickets and code.
 
 ## Generation
 - `node scripts/new.mjs <path> "<description>"` creates a repo from foundry's committed HEAD: core, the default project layer and `template/`. Foundry holds no stack templates.
-- The new `foundry.json` records `base`, that commit; outside local-only mode it must be on foundry's `origin/main`.
+- The new `foundry.json` records `base`, that commit, and `foundry` (Core changes from projects); outside local-only mode it must be on foundry's `origin/main`.
 - It refuses an existing folder or GitHub repo, and pushes only after the new repo's `check.sh` passes. `--origin <url>` pushes there instead of creating a private GitHub repo (local-only, for tests). The GitHub repo deletes a PR's branch when it merges, so branches the owner merges by hand go too.
 - Foundry's `check.sh` runs it end to end in local-only mode (`tests/workflow/new.test.mjs`, git limited to local paths): a core or template change that breaks a new repo's check or brain fails foundry's.
 - Owner actions it cannot do (`gh auth`, setup per machine, Codex hook trust, self-hosted runners) are printed.
@@ -41,7 +41,11 @@ Decisions only; detail lives in tickets and code.
 
 ## Core changes from projects
 - A project owns its copy of core after creation; foundry never pushes changes into it ([ADR 0003](decisions/0003-core-changes-flow-up.md)).
-- A project PR that changes a core file is upstream, with a matching PR on foundry through foundry's own gates, or local, with its reason (P1-04).
+- A project PR that changes a core file is upstream, with a matching PR on foundry through foundry's own gates, or local, with its reason ([ADR 0005](decisions/0005-upstream-marking.md)).
+- `foundry.json` records `foundry`, foundry's GitHub owner/name, at creation; never a remote URL, which can carry credentials.
+- The PR body marks the change: `Core: upstream <foundry PR>` or `Core: local: <reason>`. check-base enforces it, from the base revision, so PRs the owner merges by hand are held too; an upstream link must be an open or merged foundry PR touching the same core files.
+- `scripts/upstream.mjs open` makes the foundry PR: the PR's core change three-way merged onto foundry's main, without AGENTS.md's project part or `base`, and marks the project PR.
+- Cross-review blocks a local mark on a change that would help any project, belongs in `project/` or weakens a gate.
 
 ## CI
 - The check workflows run the project's CI setup (`project/ci`) before `check.sh`.

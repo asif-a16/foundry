@@ -41,6 +41,8 @@ function main() {
 
   const show = (p) => run("git", ["show", `HEAD:${p}`], foundry).stdout;
   const base = out("git", ["rev-parse", "HEAD"], foundry);
+  // Where scripts/upstream.mjs sends core changes: a GitHub owner/name (in local-only mode, a path), never a URL that may hold credentials.
+  const home = origin ? foundry : out("gh", ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"], foundry);
   const manifest = JSON.parse(show("foundry.json"));
   const fill = (s) => s.replace(/\{\{(name|description|owner)\}\}/g, (_, k) => ({ name, description, owner })[k]);
   const files = Object.fromEntries([...manifest.core, ...manifest.project].map((p) => [p, show(p)]));
@@ -49,7 +51,7 @@ function main() {
     // AGENTS.md keeps its core part; template/AGENTS.md is only the project part.
     files[p] = (p === "AGENTS.md" ? files[p].split("<!-- project:")[0] : "") + fill(show(t));
   }
-  files["foundry.json"] = JSON.stringify({ ...manifest, base }, null, 2) + "\n";
+  files["foundry.json"] = JSON.stringify({ ...manifest, base, foundry: home }, null, 2) + "\n";
 
   // Until the remote exists a failure leaves nothing behind, so a rerun is not refused.
   try {
