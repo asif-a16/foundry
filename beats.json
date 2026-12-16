@@ -24,13 +24,6 @@
     "text": ".githooks/pre-push is tracked 100644, so Linux/macOS git skips it and main pushes are not blocked there; fix with git update-index --chmod=+x (guard file: owner merges). From PR #10 review."
    },
    {
-    "n": 10,
-    "target": "P1-04",
-    "by": "claude",
-    "at": "2026-12-14 21:57Z",
-    "text": "foundry.json 'base' differs per generated repo; the foundry PR must not carry it back (PR #11 review)."
-   },
-   {
     "n": 13,
     "target": "P1-05",
     "by": "claude",
