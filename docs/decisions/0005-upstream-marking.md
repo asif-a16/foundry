@@ -4,9 +4,9 @@
 
 ## Decision
 - A project PR that changes a core file carries one body line: `Core: upstream <foundry PR URL>` or `Core: local: <reason>`.
-- check-base enforces it, running the base revision's `scripts/upstream.mjs gate`. An upstream link must be a PR on the recorded foundry repo, not closed, touching every changed core file.
+- check-base enforces it, running the base revision's `scripts/upstream.mjs gate`. An upstream link must be a PR on the recorded foundry repo, open or merged after this PR branched, touching every changed core file.
 - `foundry.json` records `foundry` as a GitHub owner/name at creation.
-- The foundry change is the project PR's core diff three-way merged onto foundry's current main, counting only AGENTS.md above the project marker and `foundry.json` without `base`.
+- The foundry change is the project PR's core diff three-way merged onto foundry's current main, counting only AGENTS.md above the project marker and `foundry.json` without `base` and `foundry`.
 
 ## Why
 - A body line over a label or a file: the agent already writes the body, a reader sees it, and changing it needs no commit. A file in the tree would carry project reasons into foundry.

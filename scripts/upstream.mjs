@@ -24,12 +24,12 @@ const show = (cwd, rev, p) => {
 const manifest = (cwd, rev) => JSON.parse(show(cwd, rev, "foundry.json") ?? "{}");
 
 // The part of a core file that is core: AGENTS.md above its project marker; foundry.json without
-// `base`, which differs per repo.
+// `base` and `foundry`, which only generated repos have.
 function corePart(p, text) {
   if (text === null) return null;
   if (p === "AGENTS.md") return text.split("<!-- project:")[0];
   if (p === "foundry.json") {
-    const { base, ...m } = JSON.parse(text);
+    const { base, foundry, ...m } = JSON.parse(text);
     return JSON.stringify(m, null, 2) + "\n";
   }
   return text;
@@ -56,8 +56,11 @@ export function prepare(cwd, from, to, foundry, dir, title, reason) {
       let merged;
       if (theirs === null) {
         if (oursCore !== null && oursCore !== base) throw new Error(`${p}: deleted here, changed in foundry`);
-      } else if (base === null || oursCore === null) {
-        if (oursCore !== null && oursCore !== theirs) throw new Error(`${p}: added here and in foundry`);
+      } else if (oursCore === null) {
+        if (base !== null) throw new Error(`${p}: changed here, deleted in foundry`);
+        merged = theirs;
+      } else if (base === null) {
+        if (oursCore !== theirs) throw new Error(`${p}: added here and in foundry`);
         merged = theirs;
       } else {
         const files = [oursCore, base, theirs].map((t, i) => (writeFileSync(join(tmp, `${i}`), t), join(tmp, `${i}`)));
@@ -65,7 +68,7 @@ export function prepare(cwd, from, to, foundry, dir, title, reason) {
         if (r.status) throw new Error(`${p}: conflicts with foundry's main`);
         merged = r.stdout;
       }
-      if (merged === undefined) git(dir, "rm", "-q", "--", p);
+      if (merged === undefined) { if (ours !== null) git(dir, "rm", "-q", "--", p); }
       else {
         mkdirSync(dirname(join(dir, p)), { recursive: true });
         writeFileSync(join(dir, p), merged + (ours ?? "").slice(oursCore?.length ?? 0));
@@ -75,6 +78,7 @@ export function prepare(cwd, from, to, foundry, dir, title, reason) {
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+  if (!git(dir, "status", "--porcelain")) throw new Error("Foundry already has this change: mark it 'Core: local: already in foundry'.");
   git(dir, "commit", "-q", "-m", title, "-m", reason);
 }
 
@@ -111,10 +115,12 @@ function gate(base, head) {
   if (mark[1]) return;
   const { foundry } = manifest(".", from);
   if (!mark[2].startsWith(`https://github.com/${foundry}/pull/`)) throw new Error(`${mark[2]} is not a PR on ${foundry}. ${how}`);
-  const pr = JSON.parse(run(".", "gh", ["pr", "view", mark[2], "--json", "state,files"]).stdout);
+  const pr = JSON.parse(run(".", "gh", ["pr", "view", mark[2], "--json", "state,mergedAt,files"]).stdout);
+  // A PR merged before this one branched cannot carry its change.
+  const current = pr.state === "OPEN" || (pr.state === "MERGED" && new Date(pr.mergedAt) > new Date(git(".", "show", "-s", "--format=%cI", from)));
   const missing = files.filter((p) => !pr.files.some((f) => f.path === p));
-  if (pr.state === "CLOSED" || missing.length)
-    throw new Error(`${mark[2]} is ${pr.state === "CLOSED" ? "closed" : `missing ${missing.join(", ")}`}: it must carry this change. ${how}`);
+  if (!current || missing.length)
+    throw new Error(`${mark[2]} ${current ? `is missing ${missing.join(", ")}` : "is closed or older than this PR"}: it must carry this change. ${how}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

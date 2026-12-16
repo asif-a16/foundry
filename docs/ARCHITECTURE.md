@@ -43,8 +43,8 @@ Decisions only; detail lives in tickets and code.
 - A project owns its copy of core after creation; foundry never pushes changes into it ([ADR 0003](decisions/0003-core-changes-flow-up.md)).
 - A project PR that changes a core file is upstream, with a matching PR on foundry through foundry's own gates, or local, with its reason ([ADR 0005](decisions/0005-upstream-marking.md)).
 - `foundry.json` records `foundry`, foundry's GitHub owner/name, at creation; never a remote URL, which can carry credentials.
-- The PR body marks the change: `Core: upstream <foundry PR>` or `Core: local: <reason>`. check-base enforces it, from the base revision, so PRs the owner merges by hand are held too; an upstream link must be an open or merged foundry PR touching the same core files.
-- `scripts/upstream.mjs open` makes the foundry PR: the PR's core change three-way merged onto foundry's main, without AGENTS.md's project part or `base`, and marks the project PR.
+- The PR body marks the change: `Core: upstream <foundry PR>` or `Core: local: <reason>`. check-base enforces it, from the base revision, so PRs the owner merges by hand are held too; an upstream link must be a foundry PR, open or merged after the project PR branched, touching the same core files.
+- `scripts/upstream.mjs open` makes the foundry PR: the PR's core change three-way merged onto foundry's main, without AGENTS.md's project part or `base` and `foundry`, and marks the project PR.
 - Cross-review blocks a local mark on a change that would help any project, belongs in `project/` or weakens a gate.
 
 ## CI

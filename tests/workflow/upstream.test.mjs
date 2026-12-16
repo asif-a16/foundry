@@ -59,6 +59,9 @@ test("a core change is prepared on foundry's main; a project-only change is not;
     assert.equal(readFileSync(join(clone, "AGENTS.md"), "utf8"), agents("rules\nmore rules\n", "foundry's own"));
     assert.equal(readFileSync(join(clone, "scripts/a.sh"), "utf8"), lines(10).replace("line 1", "line 1 demo").replace("line 8", "line 8 foundry"));
 
+    const copied = commit(project, { "scripts/a.sh": lines(10).replace("line 1", "line 1 demo").replace("line 8", "line 8 foundry") }, "copy foundry's fix");
+    assert.throws(() => prepare(project, core, copied, foundry, join(tmp, "clone2"), "fix: x", "y"), /Foundry already has this change/);
+
     const unmarked = gate(project, own, core, "Ticket: P1-01");
     assert.notEqual(unmarked.status, 0);
     assert.match(unmarked.stderr, /Not marked upstream or local.*AGENTS\.md, scripts\/a\.sh/);
