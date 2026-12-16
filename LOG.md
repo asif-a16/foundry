@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-16 01:53Z · claude@main · closed F4 P2 · claude 2026-12-11 14:27Z · PR #8 review P2: brain fix allocates from current specs and rows, so a deleted top ticket id can be reused and inherit its open follow-ups; keep retired ids reserved. — dropped by owner: keep foundry simple
 - 2026-12-16 01:52Z · claude@main · closed F3 P0 · claude 2026-12-11 13:43Z · PR #7 review P2: log archiving trims by '- ' lines; a multiline log entry would lose continuation lines. log/followup close collapse whitespace today, so check whether any writer can produce one before fixing. — dropped by owner: keep foundry simple
 - 2026-12-16 01:52Z · claude@main · closed F16 P1-05 · claude 2026-12-15 22:05Z · Owner: repos must not depend on any one machine (tools, PATH, paths, or being online). Windows CI stays on the self-hosted runner foundry-ci-windows for now (owner 2026-12-15); P1-05 decides how CI stays green when no self-hosted machine is on. — dropped with P1-05 (PR #21)
 - 2026-12-16 01:52Z · claude@main · closed F15 P1-05 · claude 2026-12-15 21:39Z · This machine has a hand-made runner in C:\Users\a\actions-runner\foundry, label foundry-ci-windows; old runner 'foundry-windows' (id 22) lacks bash. Replace both with the P1-05 command. — dropped with P1-05 (PR #21)
