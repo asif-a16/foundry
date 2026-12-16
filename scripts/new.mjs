@@ -15,6 +15,8 @@ function run(cmd, args, cwd, { optional = false, inherit = false } = {}) {
   return r;
 }
 const out = (cmd, args, cwd) => run(cmd, args, cwd).stdout.trim();
+// Projects live in one organization so its single self-hosted runner serves all their private repos.
+const ORG = "asif0xb-projects", WINDOWS_RUNNER = "projects-windows";
 
 function main() {
   const args = process.argv.slice(2);
@@ -32,7 +34,7 @@ function main() {
   if (!owner) throw new Error('Owner action: git config --global user.name "<your name>"');
   if (!origin) {
     if (run("gh", ["auth", "status"], foundry, { optional: true }).status !== 0) throw new Error("Owner action: gh auth login");
-    if (run("gh", ["repo", "view", name], foundry, { optional: true }).status === 0) throw new Error(`GitHub repo ${name} exists; refusing to overwrite it.`);
+    if (run("gh", ["repo", "view", `${ORG}/${name}`], foundry, { optional: true }).status === 0) throw new Error(`GitHub repo ${ORG}/${name} exists; refusing to overwrite it.`);
     // base must be a commit that later foundry PRs from this repo can diff against.
     run("git", ["fetch", "-q", "origin", "main"], foundry);
     if (run("git", ["merge-base", "--is-ancestor", "HEAD", "origin/main"], foundry, { optional: true }).status !== 0)
@@ -62,26 +64,28 @@ function main() {
     run("git", ["commit", "-q", "-m", `chore: create ${name} from foundry ${base.slice(0, 7)}`], dir);
     run("bash", ["scripts/check.sh"], dir, { inherit: true });
     if (origin) run("git", ["remote", "add", "origin", origin], dir);
-    else run("gh", ["repo", "create", name, "--private", "--source", dir, "--remote", "origin", "--description", description], dir);
+    else run("gh", ["repo", "create", `${ORG}/${name}`, "--private", "--source", dir, "--remote", "origin", "--description", description], dir);
   } catch (e) {
     rmSync(dir, { recursive: true, force: true });
     throw e;
   }
+  // merge.sh deletes the branches it merges; delete-branch-on-merge covers PRs the owner merges by hand.
+  const finish = [
+    ...(origin ? [] : [["gh", "repo", "edit", "--delete-branch-on-merge"], ["gh", "variable", "set", "WINDOWS_RUNNER", "--body", WINDOWS_RUNNER]]),
+    ["git", "push", "-q", "-u", "origin", "main"],
+    ...["init", "sync"].map((cmd) => ["node", "scripts/brain.mjs", cmd]),
+  ];
   try {
-    // merge.sh deletes the branches it merges; this covers PRs the owner merges by hand.
-    if (!origin) run("gh", ["repo", "edit", "--delete-branch-on-merge"], dir);
-    run("git", ["push", "-q", "-u", "origin", "main"], dir);
-    for (const cmd of ["init", "sync"]) run(process.execPath, ["scripts/brain.mjs", cmd], dir);
+    for (const [cmd, ...args] of finish) run(cmd === "node" ? process.execPath : cmd, args, dir);
   } catch (e) {
-    throw new Error(`${e.message}\nThe repo exists. Finish in ${dir}: ${origin ? "" : "gh repo edit --delete-branch-on-merge && "}git push -u origin main && node scripts/brain.mjs init && node scripts/brain.mjs sync`);
+    throw new Error(`${e.message}\nThe repo exists. Finish in ${dir}: ${finish.map((c) => c.join(" ")).join(" && ")}`);
   }
 
   const url = origin || out("gh", ["repo", "view", "--json", "url", "-q", ".url"], dir);
   console.log(`Created ${name}: ${url}
 Owner actions:
 - On each machine: clone it, then run bash scripts/setup.sh and fix its FIX lines.
-- Codex: trust the repo's hooks once via /hooks.
-- CI runs on GitHub's runners; for self-hosted ones, register them and set repo variables LINUX_RUNNER / WINDOWS_RUNNER.
+- Codex: trust the repo's hooks once via /hooks.${origin ? "" : `\n- Windows CI runs on ${ORG}'s self-hosted runner (label ${WINDOWS_RUNNER}): keep that machine on, or CI waits. Linux CI uses GitHub's runners.`}
 Then start an agent in ${dir} with /work: P0-01 plans the project with you.`);
 }
 
