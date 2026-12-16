@@ -10,13 +10,6 @@
     "text": ".githooks/pre-push is tracked 100644, so Linux/macOS git skips it and main pushes are not blocked there; fix with git update-index --chmod=+x (guard file: owner merges). From PR #10 review."
    },
    {
-    "n": 21,
-    "target": "P2",
-    "by": "claude",
-    "at": "2026-12-16 00:12Z",
-    "text": "new.mjs: offline test with a stub gh that checks repo creation runs gh repo edit --delete-branch-on-merge (PR #18 review)"
-   },
-   {
     "n": 22,
     "target": "P1",
     "by": "claude",
