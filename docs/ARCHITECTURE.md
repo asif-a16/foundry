@@ -34,7 +34,8 @@ Decisions only; detail lives in tickets and code.
 - The new `foundry.json` records `base`, that commit; outside local-only mode it must be on foundry's `origin/main`.
 - It refuses an existing folder or GitHub repo, and pushes only after the new repo's `check.sh` passes. `--origin <url>` pushes there instead of creating a private GitHub repo (local-only, for tests). The GitHub repo deletes a PR's branch when it merges, so branches the owner merges by hand go too.
 - Foundry's `check.sh` runs it end to end in local-only mode (`tests/workflow/new.test.mjs`, git limited to local paths): a core or template change that breaks a new repo's check or brain fails foundry's.
-- Owner actions it cannot do (`gh auth`, setup per machine, Codex hook trust, self-hosted runners) are printed.
+- New repos are created in the `asif0xb-projects` organization, whose one self-hosted Windows runner serves every private project; `WINDOWS_RUNNER` points them at it. Linux CI and foundry's own CI use GitHub's runners.
+- Owner actions it cannot do (`gh auth`, setup per machine, Codex hook trust) are printed.
 - The starter tickets specialise the repo: planning with the owner, then the stack's empty project, checks and CI in the project layer.
 - `template/` holds files only new repos get, at their paths there: the starter tickets, the plan docs and AGENTS.md's project part, with `{{name}}`, `{{description}}` and `{{owner}}` filled in. It sits outside foundry's own `docs/tickets/`, so foundry's board never syncs them.
 - Creation ends with the repo pushed and the brain initialised and synced. The first commit passes the new repo's `check.sh`; CI first runs on its first PR.
