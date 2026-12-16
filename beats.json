@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 23,
+  "next": 24,
   "open": [
    {
     "n": 3,
@@ -99,6 +99,13 @@
     "by": "claude",
     "at": "2026-12-16 01:30Z",
     "text": "merge.sh: re-read the latest cross-review after the CI wait; a BLOCKING review posted meanwhile is missed (PR #19 review)."
+   },
+   {
+    "n": 23,
+    "target": "P1",
+    "by": "claude",
+    "at": "2026-12-16 01:30Z",
+    "text": "upstream: core_mark (guard.sh awk) and upstream.mjs gate parse the Core: line separately; one parser if it ever drifts (PR #19 review)."
    }
   ]
  },
