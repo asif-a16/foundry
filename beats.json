@@ -24,13 +24,6 @@
     "text": ".githooks/pre-push is tracked 100644, so Linux/macOS git skips it and main pushes are not blocked there; fix with git update-index --chmod=+x (guard file: owner merges). From PR #10 review."
    },
    {
-    "n": 13,
-    "target": "P1-05",
-    "by": "claude",
-    "at": "2026-12-15 21:39Z",
-    "text": "Setup entry point must need nothing preinstalled (no bash on a bare Windows): e.g. PowerShell bootstrap or node script; record in an ADR (PR #13 review)."
-   },
-   {
     "n": 14,
     "target": "P1-05",
     "by": "claude",
