@@ -94,5 +94,11 @@
     "text": "new.mjs: offline test with a stub gh that checks repo creation runs gh repo edit --delete-branch-on-merge (PR #18 review)"
    }
   ]
+ },
+ "P1-04": {
+  "agent": "claude",
+  "branch": "claude/p1-04-core-upstream",
+  "text": "claimed",
+  "at": "2026-12-16T00:26:11.664Z"
  }
 }
