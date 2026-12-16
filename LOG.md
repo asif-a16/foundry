@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-16 23:14Z · claude@main · PR #25 merged main (#24), conflicts resolved, PASS; guard file, owner merges.
 - 2026-12-16 12:32Z · claude@claude/ui-merge-gate · PR #25 reworked: reviewer ends with 'UI change: yes|no'; merge.sh merges only on 'no'. Path globs dropped. PASS; guard file, owner merges.
 - 2026-12-16 11:56Z · claude@claude/ui-merge-gate · merge.sh now refuses UI PRs: [ui] globs in guard.toml (core defaults) + project/guard.toml (PR #25, PASS, guard file: owner merges).
 - 2026-12-16 11:02Z · claude@claude/concise-review · Review now reports only P0/P1 as problem/why/fix; PASS = 'Looks good.'; no P2/P3 follow-ups (PR #24, PASS, guard file: owner merges).
