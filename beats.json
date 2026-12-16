@@ -1,6 +1,6 @@
 {
  "followups": {
-  "next": 21,
+  "next": 22,
   "open": [
    {
     "n": 3,
@@ -85,6 +85,13 @@
     "by": "claude",
     "at": "2026-12-15 22:34Z",
     "text": "new.mjs records only base, not foundry's location: its origin URL can carry credentials. P1-04 decides how a project finds foundry (PR #15)."
+   },
+   {
+    "n": 21,
+    "target": "P2",
+    "by": "claude",
+    "at": "2026-12-16 00:12Z",
+    "text": "new.mjs: offline test with a stub gh that checks repo creation runs gh repo edit --delete-branch-on-merge (PR #18 review)"
    }
   ]
  }
