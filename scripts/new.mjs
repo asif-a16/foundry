@@ -73,7 +73,7 @@ function main() {
     run("git", ["push", "-q", "-u", "origin", "main"], dir);
     for (const cmd of ["init", "sync"]) run(process.execPath, ["scripts/brain.mjs", cmd], dir);
   } catch (e) {
-    throw new Error(`${e.message}\nThe repo exists. Finish in ${dir}: gh repo edit --delete-branch-on-merge && git push -u origin main && node scripts/brain.mjs init && node scripts/brain.mjs sync`);
+    throw new Error(`${e.message}\nThe repo exists. Finish in ${dir}: ${origin ? "" : "gh repo edit --delete-branch-on-merge && "}git push -u origin main && node scripts/brain.mjs init && node scripts/brain.mjs sync`);
   }
 
   const url = origin || out("gh", ["repo", "view", "--json", "url", "-q", ".url"], dir);
