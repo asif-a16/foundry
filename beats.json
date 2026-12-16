@@ -10,13 +10,6 @@
     "text": ".githooks/pre-push is tracked 100644, so Linux/macOS git skips it and main pushes are not blocked there; fix with git update-index --chmod=+x (guard file: owner merges). From PR #10 review."
    },
    {
-    "n": 19,
-    "target": "P2",
-    "by": "claude",
-    "at": "2026-12-15 22:34Z",
-    "text": "check.yml runs only on pull_request, so a new repo's CI first runs on P0-01's PR, not its first commit; decide whether to trigger CI on push to main (PR #15)."
-   },
-   {
     "n": 21,
     "target": "P2",
     "by": "claude",

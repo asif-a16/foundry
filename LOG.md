@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-16 01:53Z · claude@main · closed F19 P2 · claude 2026-12-15 22:34Z · check.yml runs only on pull_request, so a new repo's CI first runs on P0-01's PR, not its first commit; decide whether to trigger CI on push to main (PR #15). — dropped by owner: keep foundry simple
 - 2026-12-16 01:53Z · claude@main · closed F4 P2 · claude 2026-12-11 14:27Z · PR #8 review P2: brain fix allocates from current specs and rows, so a deleted top ticket id can be reused and inherit its open follow-ups; keep retired ids reserved. — dropped by owner: keep foundry simple
 - 2026-12-16 01:52Z · claude@main · closed F3 P0 · claude 2026-12-11 13:43Z · PR #7 review P2: log archiving trims by '- ' lines; a multiline log entry would lose continuation lines. log/followup close collapse whitespace today, so check whether any writer can produce one before fixing. — dropped by owner: keep foundry simple
 - 2026-12-16 01:52Z · claude@main · closed F16 P1-05 · claude 2026-12-15 22:05Z · Owner: repos must not depend on any one machine (tools, PATH, paths, or being online). Windows CI stays on the self-hosted runner foundry-ci-windows for now (owner 2026-12-15); P1-05 decides how CI stays green when no self-hosted machine is on. — dropped with P1-05 (PR #21)
