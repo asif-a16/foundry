@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-16 01:53Z · claude@main · closed F22 P1 · claude 2026-12-16 01:30Z · merge.sh: re-read the latest cross-review after the CI wait; a BLOCKING review posted meanwhile is missed (PR #19 review). — dropped by owner: keep foundry simple
 - 2026-12-16 01:53Z · claude@main · closed F21 P2 · claude 2026-12-16 00:12Z · new.mjs: offline test with a stub gh that checks repo creation runs gh repo edit --delete-branch-on-merge (PR #18 review) — dropped by owner: keep foundry simple
 - 2026-12-16 01:53Z · claude@main · closed F19 P2 · claude 2026-12-15 22:34Z · check.yml runs only on pull_request, so a new repo's CI first runs on P0-01's PR, not its first commit; decide whether to trigger CI on push to main (PR #15). — dropped by owner: keep foundry simple
 - 2026-12-16 01:53Z · claude@main · closed F4 P2 · claude 2026-12-11 14:27Z · PR #8 review P2: brain fix allocates from current specs and rows, so a deleted top ticket id can be reused and inherit its open follow-ups; keep retired ids reserved. — dropped by owner: keep foundry simple
