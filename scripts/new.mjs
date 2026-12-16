@@ -59,6 +59,9 @@ function main() {
     }
     run("git", ["init", "-q", "-b", "main"], dir);
     run("git", ["add", "-A"], dir);
+    // writeFileSync drops modes; git hooks run only when executable.
+    for (const line of out("git", ["ls-tree", "-r", "HEAD"], foundry).split("\n"))
+      if (line.startsWith("100755 ") && files[line.split("\t")[1]] !== undefined) run("git", ["update-index", "--chmod=+x", "--", line.split("\t")[1]], dir);
     run("git", ["commit", "-q", "-m", `chore: create ${name} from foundry ${base.slice(0, 7)}`], dir);
     run("bash", ["scripts/check.sh"], dir, { inherit: true });
     if (origin) run("git", ["remote", "add", "origin", origin], dir);
