@@ -183,7 +183,9 @@ const mergedPr = (b) => {
 };
 function pushBeat(id, text, opts) {
   return commitBrain(`beat ${id}`, (f, beats) => {
-    beats[id] = { agent: agent(), branch: branch(), text: text || beats[id]?.text || "", at: new Date().toISOString() };
+    // Another teammate's worktree on the same ticket must not refresh the owner's heartbeat.
+    if (beats.people?.[id] && beats.people[id] !== teammate()) return false;
+    beats[id] = { agent: agent(), teammate: teammate(), branch: branch(), text: text || beats[id]?.text || "", at: new Date().toISOString() };
   }, opts);
 }
 function conflictNotices(mainHash) {

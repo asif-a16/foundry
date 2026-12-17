@@ -13,6 +13,8 @@ const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8",
 const envFor = (agent) => {
   const e = { ...process.env, BRAIN_AGENT: agent, GH_TOKEN: "", GIT_TERMINAL_PROMPT: "0" };
   delete e.CLAUDECODE;
+  // new.test.mjs sets a git identity through the environment; each clone's own user.name is the teammate.
+  delete e.GIT_CONFIG_COUNT;
   return e;
 };
 const brain = (cwd, agent, ...args) => spawnSync(process.execPath, [BRAIN, ...args], { cwd, env: envFor(agent), encoding: "utf8" });
@@ -125,6 +127,9 @@ test("fix reserves distinct ids in the phase, blocks the filer and keeps the fix
   assert.match(rowOf(a, "P0-01"), new RegExp(`blocked .*waiting on ${one}`));
   assert.match(rowOf(a, "P0-02"), new RegExp(`blocked .*waiting on ${two}`));
   assert.match(rowOf(a, one), /\| claude \| todo \|/);
+  const mate = clone("mate");
+  git(mate, "checkout", "--quiet", "-b", `claude/${one}-mate`);
+  assert.match(brain(mate, "claude", "claim", one).stderr, /taken by claude \(a\)/);
   assert.equal(brain(a, "codex", "next").stdout.trim(), "No claimable ticket.");
   git(b, "checkout", "--quiet", "-b", `codex/${one}-steal`);
   assert.match(brain(b, "codex", "claim", one).stderr, /taken by claude/);
@@ -154,7 +159,7 @@ test("follow-ups added at once both land, show on claim for the ticket and its p
   assert.equal(brain(a, "claude", "sync").status, 0);
   git(a, "checkout", "--quiet", "-b", "claude/P5-02-x");
   const claimed = brain(a, "claude", "claim", "P5-02").stdout;
-  assert.match(claimed, /P5-02 · .*ticket note/);
+  assert.match(claimed, /P5-02 · claude \(a\) .*ticket note/);
   assert.match(claimed, /P5 · .*phase note/);
   assert.doesNotMatch(claimed, /other note/);
 
@@ -331,6 +336,8 @@ test("two teammates on one harness keep their own claims, beside older brain.mjs
   assert.equal(brain(p1, "claude", "claim", "P6-05").status, 0);
   assert.equal(brain(p2, "claude", "log", "from p2").status, 0);
   assert.match(brainFile(a, "LOG.md"), /claude \(p2\)@claude\/P6-05-x · from p2/);
+  brain(p2, "claude", "beat", "P6-05", "not mine");
+  assert.equal(JSON.parse(brainFile(a, "beats.json"))["P6-05"].teammate, "p1");
 
   // The commit before teammates: worktrees cut earlier run it until they rebase.
   const old = oldBrain("844abc3");
