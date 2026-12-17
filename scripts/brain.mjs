@@ -59,6 +59,11 @@ const branch = () => tryGit(["branch", "--show-current"]);
 let me;
 const agent = () => (me ??= flags.as || process.env.BRAIN_AGENT || (process.env.CLAUDECODE ? "claude"
   : sh(process.execPath, [fileURLToPath(new URL("worktree.mjs", import.meta.url)), "harness"])));
+// Several teammates may run the same harness. The board's owner column keeps the bare harness name
+// so older copies still resume their claims; the teammate lives in beats.json `people`.
+let mate;
+const teammate = () => (mate ??= tryGit(["config", "user.name"]));
+const who = (name, person) => (person ? `${name} (${person})` : name);
 const ticketOfBranch = (b = branch()) => (b.match(/(P\d+[a-z]?-\d+)/i) || [])[1]?.toUpperCase() || "";
 
 // --- Board table ------------------------------------------------------------------------------
@@ -152,7 +157,12 @@ const editFollowups = (message, fn) => commitBrain(message, (f, beats) => {
 const fmtFollowup = (f) => `F${f.n} ${f.target} · ${f.by} ${f.at} · ${f.text}`;
 const followupsFor = (id) => followups(JSON.parse(read(`origin/${BRAIN}`, "beats.json") || "{}")).open
   .filter((f) => !id || f.target === id || f.target === id.split("-")[0]);
-const editBoard = (message, fn) => commitBrain(message, (f) => { const t = parse(f["TASKS.md"]); fn(t); f["TASKS.md"] = render(t); });
+const editBoard = (message, fn) => commitBrain(message, (f, beats) => {
+  const t = parse(f["TASKS.md"]);
+  beats.people ??= {};
+  fn(t, beats.people);
+  f["TASKS.md"] = render(t);
+});
 
 // --- Local state for hooks (git common dir: shared by worktrees, never committed) -------------
 const stateFile = join(resolve(root, git(["rev-parse", "--git-common-dir"])), "brain-state.json");
@@ -161,7 +171,8 @@ const writeState = (s) => { try { writeFileSync(stateFile, JSON.stringify(s)); }
 
 const minsAgo = (iso) => Math.round((Date.now() - new Date(iso).getTime()) / 60000);
 const stamp = () => new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
-const addLog = (f, text) => { f["LOG.md"] = prepend(f["LOG.md"] || "# Log\n", [`- ${stamp()} · ${agent()}@${branch() || "?"} · ${text}`]); };
+const signature = () => `${who(agent(), teammate())}@${branch() || "?"}`;
+const addLog = (f, text) => { f["LOG.md"] = prepend(f["LOG.md"] || "# Log\n", [`- ${stamp()} · ${signature()} · ${text}`]); };
 const logLines = (md) => md.split("\n").filter((l) => l.startsWith("- "));
 const mergedPr = (b) => {
   try {
@@ -201,7 +212,7 @@ const commands = {
     if (tryGit(["rev-parse", "--verify", "--quiet", `origin/${BRAIN}`])) return console.log("brain already exists.");
     commitBrain("chore: init brain", (f) => {
       f["TASKS.md"] = `# Tasks\n\nEdit only with \`node scripts/brain.mjs\`. Specs: docs/tickets/<id>-*.md on main.\nStatus: ${STATUSES.join(" · ")}.\n\n${HEAD}\n|-|-|-|-|-|-|-|-|`;
-      f["LOG.md"] = "# Log\n\nNewest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.\n";
+      f["LOG.md"] = "# Log\n\nNewest first. `date · agent (teammate)@branch · text`. Decisions, learnings, notes to other agents.\n";
     }, { create: true });
     console.log("brain created. Next: node scripts/brain.mjs sync");
   },
@@ -245,12 +256,13 @@ const commands = {
     const specs = tryGit(["ls-tree", "--name-only", "origin/main", "docs/tickets/"]).split("\n");
     const num = new RegExp(`^(?:.*/)?${phase}-(\\d+)`, "i");
     let fixId;
-    editBoard(`chore: fix ticket for ${id}`, (t) => {
+    editBoard(`chore: fix ticket for ${id}`, (t, people) => {
       const r = row(t, id);
       const nums = [...specs, ...t.rows.map((x) => x.ticket)].map((x) => (x.match(num) || [])[1]).filter(Boolean).map(Number);
       fixId = `${phase}-${String(Math.max(0, ...nums) + 1).padStart(2, "0")}`;
       // Owned but unbranched: `next` skips it, and only the filer's agent may claim it.
       t.rows.push({ ticket: fixId, title, owner: agent(), status: "todo" });
+      people[fixId] = teammate();
       Object.assign(r, { status: "blocked", question: `waiting on ${fixId}` });
     });
     console.log(fixId);
@@ -264,14 +276,15 @@ const commands = {
     if (!tasks) return console.log("No brain branch yet. Run: node scripts/brain.mjs init && node scripts/brain.mjs sync");
     let beats = {};
     try { beats = JSON.parse(read(`origin/${BRAIN}`, "beats.json") || "{}"); } catch {}
+    const people = beats.people || {};
     console.log(`brain${online ? "" : " (offline, last fetched)"} · you: ${agent()}@${branch() || "?"}`);
     const t = parse(tasks);
     // Finished and far-off tickets cost context at every session start and tell the agent nothing.
     const next = t.rows.filter((r) => claimable(t, r)).slice(0, SHOW_NEXT);
     const rows = flags.all ? t.rows : t.rows.filter((r) => ["doing", "blocked", "review"].includes(r.status) || next.includes(r));
     for (const r of rows) {
-      const who = [r.owner, r.branch, r.pr && `PR #${r.pr}`].filter(Boolean).join(" · ");
-      console.log(`${r.ticket.padEnd(7)} ${(r.status || "todo").padEnd(7)} ${r.title}${who ? ` (${who})` : ""}`);
+      const by = [r.owner && who(r.owner, people[r.ticket]), r.branch, r.pr && `PR #${r.pr}`].filter(Boolean).join(" · ");
+      console.log(`${r.ticket.padEnd(7)} ${(r.status || "todo").padEnd(7)} ${r.title}${by ? ` (${by})` : ""}`);
       if (r.question) console.log(`        Q: ${r.question}`);
       if (r.status === "doing") {
         const b = beats[r.ticket];
@@ -297,15 +310,16 @@ const commands = {
     const id = (pos[0] || "").toUpperCase();
     if (!ID.test(id)) fail("Usage: claim <id> [--as claude|codex|antigravity]");
     const b = branch();
-    editBoard(`chore: claim ${id}`, (t) => {
+    editBoard(`chore: claim ${id}`, (t, people) => {
       const r = row(t, id);
-      // Several sessions share one agent name, so only the recorded branch may resume a claim.
-      // A reserved fix (owner, no branch yet) goes to its filer's agent.
-      if (r.owner && !(r.owner === agent() && (!r.branch || r.branch === b)))
-        fail(`${id} is taken by ${r.owner} on ${r.branch || "?"} (${r.status}). Pick another: node scripts/brain.mjs next`);
+      // Several sessions share one agent name, so only the recorded branch and teammate may resume a claim.
+      // A reserved fix (owner, no branch yet) goes to its filer. Rows from older copies name no teammate.
+      if (r.owner && !(r.owner === agent() && (!r.branch || r.branch === b) && (!people[id] || people[id] === teammate())))
+        fail(`${id} is taken by ${who(r.owner, people[id])} on ${r.branch || "?"} (${r.status}). Pick another: node scripts/brain.mjs next`);
       if (!b || b === "main") fail("Claim from the ticket branch: node scripts/worktree.mjs new \"<feature>\" --ticket <id>");
       if (!needsMet(t, r) && !flags.force) fail(`${id} needs ${r.needs}, not done yet.`);
       Object.assign(r, { owner: agent(), status: "doing", branch: b });
+      people[id] = teammate();
     });
     pushBeat(id, "claimed", { tries: 2 });
     console.log(`Claimed ${id} as ${agent()}`);
@@ -340,7 +354,7 @@ const commands = {
       let n;
       editFollowups(`followup: ${target}`, (fu) => {
         n = fu.next++;
-        fu.open.push({ n, target, by: agent(), at: stamp(), text });
+        fu.open.push({ n, target, by: who(agent(), teammate()), at: stamp(), text });
       });
       return console.log(`F${n} added for ${target}`);
     }
@@ -401,7 +415,7 @@ const commands = {
       const out = [];
       if (s.brain && s.brain !== brainNow) {
         const seen = new Set(logLines(read(s.brain, "LOG.md")));
-        const fresh = logLines(read(brainNow, "LOG.md")).filter((l) => !seen.has(l) && !l.includes(` · ${agent()}@${branch()} · `));
+        const fresh = logLines(read(brainNow, "LOG.md")).filter((l) => !seen.has(l) && !l.includes(` · ${signature()} · `));
         if (fresh.length) out.push("[brain] new log:\n" + fresh.slice(0, 8).join("\n"));
       }
       if (s.main && s.main !== mainNow) {

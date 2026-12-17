@@ -83,7 +83,7 @@ test("a second session with the same agent name cannot steal a claim", () => {
   git(b, "checkout", "--quiet", "-b", "claude/P0-01-other");
   const r = brain(b, "claude", "claim", "P0-01");
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /taken by claude on claude\/P0-01-first/);
+  assert.match(r.stderr, /taken by claude \(a\) on claude\/P0-01-first/);
   assert.match(rowOf(a, "P0-01"), /claude \| doing \| claude\/P0-01-first/);
 });
 
@@ -94,8 +94,8 @@ test("the recorded branch can resume its claim", () => {
 test("concurrent writers retry and both land", async () => {
   await Promise.all([brainAsync(a, "claude", "log", "note from a"), brainAsync(b, "codex", "log", "note from b")]);
   const log = brainFile(a, "LOG.md");
-  assert.match(log, /claude@claude\/P0-01-first · note from a/);
-  assert.match(log, /codex@claude\/P0-01-other · note from b/);
+  assert.match(log, /claude \(a\)@claude\/P0-01-first · note from a/);
+  assert.match(log, /codex \(b\)@claude\/P0-01-other · note from b/);
 });
 
 test("watch shows other agents' log lines, not your own", () => {
@@ -203,7 +203,8 @@ test("show hides finished and far-off tickets; show --all keeps the full board",
   if (old) {
     const minutes = (s) => s.replace(/\d+m ago/g, "Nm ago");
     const before = spawnSync(process.execPath, [old, "show"], { cwd: a, env: envFor("claude"), encoding: "utf8" }).stdout;
-    assert.equal(minutes(brain(a, "claude", "show", "--all").stdout), minutes(before));
+    const now = brain(a, "claude", "show", "--all").stdout.replace(/(\((?:claude|codex)) \([ab]\)/g, "$1");
+    assert.equal(minutes(now), minutes(before));
   }
 });
 
@@ -313,6 +314,41 @@ test("watch reports shared-doc and project-layer changes on main, not other file
   const out = brain(b, "codex", "watch", "--force").stdout;
   assert.match(out, /main changed: project\/check\.sh\n/);
   assert.doesNotMatch(out, /fx\/app\.txt/);
+});
+
+test("two teammates on one harness keep their own claims, beside older brain.mjs copies", () => {
+  const h = clone("h");
+  for (const id of ["P6-05", "P6-06"]) writeSpec(h, id);
+  git(h, "add", "-A");
+  git(h, "commit", "--quiet", "-m", "specs");
+  git(h, "push", "--quiet", "origin", "HEAD:main");
+  assert.equal(brain(a, "claude", "sync").status, 0);
+  const p1 = clone("p1"), p2 = clone("p2");
+  git(p1, "checkout", "--quiet", "-b", "claude/P6-05-x");
+  git(p2, "checkout", "--quiet", "-b", "claude/P6-05-x");
+  assert.equal(brain(p1, "claude", "claim", "P6-05").status, 0);
+  assert.match(brain(p2, "claude", "claim", "P6-05").stderr, /taken by claude \(p1\)/);
+  assert.equal(brain(p1, "claude", "claim", "P6-05").status, 0);
+  assert.equal(brain(p2, "claude", "log", "from p2").status, 0);
+  assert.match(brainFile(a, "LOG.md"), /claude \(p2\)@claude\/P6-05-x · from p2/);
+
+  // The commit before teammates: worktrees cut earlier run it until they rebase.
+  const old = oldBrain("844abc3");
+  if (!old) return;
+  const run = (cwd, ...args) => spawnSync(process.execPath, [old, ...args], { cwd, env: envFor("claude"), encoding: "utf8" });
+  assert.equal(run(p2, "beat", "P6-05", "old beat").status, 0);
+  assert.equal(run(p2, "log", "old line").status, 0);
+  assert.equal(JSON.parse(brainFile(a, "beats.json")).people["P6-05"], "p1");
+  assert.match(brain(a, "claude", "show", "--all").stdout, /P6-05 .*\(claude \(p1\) · claude\/P6-05-x\)/);
+
+  git(p2, "checkout", "--quiet", "-b", "claude/P6-06-y");
+  assert.equal(run(p2, "claim", "P6-06").status, 0);
+  assert.match(brain(a, "claude", "show", "--all").stdout, /P6-06 .*\(claude · claude\/P6-06-y\)/);
+  assert.equal(brain(p1, "claude", "set", "P6-06", "blocked", "--q", "why?").status, 0);
+  assert.equal(run(p2, "claim", "P6-06").status, 0);
+  assert.equal(brain(p2, "claude", "claim", "P6-06").status, 0);
+  assert.equal(JSON.parse(brainFile(a, "beats.json")).people["P6-06"], "p2");
+  assert.equal(run(p2, "claim", "P6-06").status, 0);
 });
 
 test("whoami: --as, BRAIN_AGENT, CLAUDECODE, then the nearest codex or antigravity process above it", () => {
