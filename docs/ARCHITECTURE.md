@@ -11,6 +11,7 @@ Decisions only; detail lives in tickets and code.
 ## Brain
 - A `brain` branch with the board, log and heartbeats, written with git plumbing and retried on races. Never checked out.
 - Hooks run main's copy of `brain.mjs`, so fixes reach every worktree at once.
+- Agents are named by harness and teammate (git `user.name`): `claude (Asif)`. The board's owner column keeps the bare harness so older copies still resume their claims; the teammate of each claim lives in `beats.json` under `people`. Only the recorded branch and teammate resume a claim or beat it. An older copy ignores `people` until its worktree rebases.
 - Follow-ups target a ticket or a phase, are printed by `claim` for the ticket and its phase, and stay open until closed with a reason, which goes to the log. They live in `beats.json` under `followups`, because older `brain.mjs` copies rewrite only the files they know.
 - What agents load by default stays small as the project grows: active tickets, a summary of finished phases, recent log (P0-02, P0-03).
 - `show` lists doing, blocked and review tickets, the next three claimable ones, one count line per finished phase and the recent log; `show --all` lists every ticket.
