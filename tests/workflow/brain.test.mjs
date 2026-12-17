@@ -25,6 +25,15 @@ const board = (cwd) => brainFile(cwd, "TASKS.md");
 const logLines = (md) => md.split("\n").filter((l) => l.startsWith("- "));
 const writeSpec = (cwd, id) => writeFileSync(join(cwd, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
 const rowOf = (cwd, id) => board(cwd).split("\n").find((l) => l.startsWith(`| ${id} `)) || "";
+// An older brain.mjs from foundry's history. A generated repo (foundry.json has a base) lacks that
+// history and never ran that copy, so it gets null.
+const generated = Boolean(JSON.parse(readFileSync("foundry.json", "utf8")).base);
+const oldBrain = (rev) => {
+  if (generated) return null;
+  const f = join(tmp, `brain-${rev}.mjs`);
+  writeFileSync(f, git(".", "show", `${rev}:scripts/brain.mjs`));
+  return f;
+};
 
 function clone(name) {
   const dir = join(tmp, name);
@@ -130,9 +139,8 @@ test("follow-ups added at once both land, show on claim for the ticket and its p
   ]);
   assert.equal(brain(a, "claude", "followup", "add", "P6-01", "other note").status, 0);
   // Worktrees not yet rebased still run the brain.mjs from before follow-ups.
-  const old = join(tmp, "old-brain.mjs");
-  writeFileSync(old, git(".", "show", "fe93f31:scripts/brain.mjs"));
-  assert.equal(spawnSync(process.execPath, [old, "beat", "P0-01", "old writer"], { cwd: b, env: envFor("codex") }).status, 0);
+  const old = oldBrain("fe93f31");
+  if (old) assert.equal(spawnSync(process.execPath, [old, "beat", "P0-01", "old writer"], { cwd: b, env: envFor("codex") }).status, 0);
   const all = brain(a, "claude", "followup", "list").stdout;
   assert.deepEqual([...all.matchAll(/^F(\d+) /gm)].map((m) => m[1]).sort(), ["1", "2", "3"]);
   assert.match(brain(a, "claude", "followup", "add", "P6", "fourth").stdout, /^F4 /);
@@ -191,11 +199,12 @@ test("show hides finished and far-off tickets; show --all keeps the full board",
   assert.doesNotMatch(out, /P8-04/);
   assert.match(out, /hidden: show --all/);
 
-  const old = join(tmp, "show-before-compact.mjs");
-  writeFileSync(old, git(".", "show", "ae19d99:scripts/brain.mjs"));
-  const minutes = (s) => s.replace(/\d+m ago/g, "Nm ago");
-  const before = spawnSync(process.execPath, [old, "show"], { cwd: a, env: envFor("claude"), encoding: "utf8" }).stdout;
-  assert.equal(minutes(brain(a, "claude", "show", "--all").stdout), minutes(before));
+  const old = oldBrain("ae19d99");
+  if (old) {
+    const minutes = (s) => s.replace(/\d+m ago/g, "Nm ago");
+    const before = spawnSync(process.execPath, [old, "show"], { cwd: a, env: envFor("claude"), encoding: "utf8" }).stdout;
+    assert.equal(minutes(brain(a, "claude", "show", "--all").stdout), minutes(before));
+  }
 });
 
 test("a done ticket loses its heartbeat and follow-ups stay", () => {
@@ -229,12 +238,14 @@ test("old log lines move to monthly archives, none lost, never reported as new, 
   assert.match(out, /trigger/);
   assert.doesNotMatch(out, /filler/);
 
-  const old = join(tmp, "old-brain.mjs");
-  assert.equal(spawnSync(process.execPath, [old, "beat", "P0-01", "old writer"], { cwd: b, env: envFor("codex") }).status, 0);
-  assert.throws(() => brainFile(a, "LOG-2026-10.md"));
-  assert.equal(logLines(brainFile(a, "LOG.md")).length, 100);
-  assert.equal(brain(a, "claude", "beat", "P0-01", "new writer").status, 0);
-  assert.deepEqual(logLines(brainFile(a, "LOG-2026-10.md")), filler.slice(-5));
+  const old = oldBrain("fe93f31");
+  if (old) {
+    assert.equal(spawnSync(process.execPath, [old, "beat", "P0-01", "old writer"], { cwd: b, env: envFor("codex") }).status, 0);
+    assert.throws(() => brainFile(a, "LOG-2026-10.md"));
+    assert.equal(logLines(brainFile(a, "LOG.md")).length, 100);
+    assert.equal(brain(a, "claude", "beat", "P0-01", "new writer").status, 0);
+    assert.deepEqual(logLines(brainFile(a, "LOG-2026-10.md")), filler.slice(-5));
+  }
   assert.equal(brain(a, "claude", "log", "new line").status, 0);
   assert.equal(logLines(brainFile(a, "LOG-2026-11.md")).length, nov.length + 1);
 });
