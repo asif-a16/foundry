@@ -183,8 +183,9 @@ const mergedPr = (b) => {
 };
 function pushBeat(id, text, opts) {
   return commitBrain(`beat ${id}`, (f, beats) => {
-    // Another teammate's worktree on the same ticket must not refresh the owner's heartbeat.
-    if (beats.people?.[id] && beats.people[id] !== teammate()) return false;
+    // Only the claim's own worktree refreshes its heartbeat, so a stale claim stays visible.
+    const claimed = parse(f["TASKS.md"]).rows.find((r) => r.ticket === id)?.branch;
+    if ((claimed && claimed !== branch()) || (beats.people?.[id] && beats.people[id] !== teammate())) return false;
     beats[id] = { agent: agent(), teammate: teammate(), branch: branch(), text: text || beats[id]?.text || "", at: new Date().toISOString() };
   }, opts);
 }

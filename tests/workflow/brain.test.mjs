@@ -249,7 +249,7 @@ test("old log lines move to monthly archives, none lost, never reported as new, 
     assert.equal(spawnSync(process.execPath, [old, "beat", "P0-01", "old writer"], { cwd: b, env: envFor("codex") }).status, 0);
     assert.throws(() => brainFile(a, "LOG-2026-10.md"));
     assert.equal(logLines(brainFile(a, "LOG.md")).length, 100);
-    assert.equal(brain(a, "claude", "beat", "P0-01", "new writer").status, 0);
+    assert.equal(brain(a, "claude", "beat", "P0-02", "new writer").status, 0);
     assert.deepEqual(logLines(brainFile(a, "LOG-2026-10.md")), filler.slice(-5));
   }
   assert.equal(brain(a, "claude", "log", "new line").status, 0);
@@ -337,7 +337,9 @@ test("two teammates on one harness keep their own claims, beside older brain.mjs
   assert.equal(brain(p2, "claude", "log", "from p2").status, 0);
   assert.match(brainFile(a, "LOG.md"), /claude \(p2\)@claude\/P6-05-x · from p2/);
   brain(p2, "claude", "beat", "P6-05", "not mine");
-  assert.equal(JSON.parse(brainFile(a, "beats.json"))["P6-05"].teammate, "p1");
+  git(p1, "checkout", "--quiet", "-b", "claude/P6-05-other");
+  brain(p1, "claude", "beat", "P6-05", "other worktree");
+  assert.deepEqual(["teammate", "text"].map((k) => JSON.parse(brainFile(a, "beats.json"))["P6-05"][k]), ["p1", "claimed"]);
 
   // The commit before teammates: worktrees cut earlier run it until they rebase.
   const old = oldBrain("844abc3");
