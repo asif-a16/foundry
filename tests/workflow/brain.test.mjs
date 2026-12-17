@@ -336,10 +336,10 @@ test("two teammates on one harness keep their own claims, beside older brain.mjs
   assert.equal(brain(p1, "claude", "claim", "P6-05").status, 0);
   assert.equal(brain(p2, "claude", "log", "from p2").status, 0);
   assert.match(brainFile(a, "LOG.md"), /claude \(p2\)@claude\/P6-05-x · from p2/);
-  brain(p2, "claude", "beat", "P6-05", "not mine");
-  brain(p1, "codex", "beat", "P6-05", "other harness");
+  assert.notEqual(brain(p2, "claude", "beat", "P6-05", "not mine").status, 0);
+  assert.notEqual(brain(p1, "codex", "beat", "P6-05", "other harness").status, 0);
   git(p1, "checkout", "--quiet", "-b", "claude/P6-05-other");
-  brain(p1, "claude", "beat", "P6-05", "other worktree");
+  assert.notEqual(brain(p1, "claude", "beat", "P6-05", "other worktree").status, 0);
   assert.deepEqual(["teammate", "text"].map((k) => JSON.parse(brainFile(a, "beats.json"))["P6-05"][k]), ["p1", "claimed"]);
 
   // The commit before teammates: worktrees cut earlier run it until they rebase.

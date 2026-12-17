@@ -398,7 +398,7 @@ const commands = {
       return;
     }
     if (!id) fail('Usage: beat [<id>] "<doing now>" (or run on a ticket branch)');
-    pushBeat(id, pos.join(" ").slice(0, 140));
+    if (!pushBeat(id, pos.join(" ").slice(0, 140))) fail(`${id} is claimed by another harness, teammate or branch; not beating it.`);
     console.log(`Beat ${id}`);
   },
 
