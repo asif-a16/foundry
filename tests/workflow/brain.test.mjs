@@ -25,13 +25,14 @@ const board = (cwd) => brainFile(cwd, "TASKS.md");
 const logLines = (md) => md.split("\n").filter((l) => l.startsWith("- "));
 const writeSpec = (cwd, id) => writeFileSync(join(cwd, `docs/tickets/${id}-x.md`), `# ${id}: Title ${id}\n\n**Depends on:** none · **Phase goal:** x\n`);
 const rowOf = (cwd, id) => board(cwd).split("\n").find((l) => l.startsWith(`| ${id} `)) || "";
-// An older brain.mjs from foundry's history; null in a repo generated after it, which never ran that copy.
+// An older brain.mjs from foundry's history. A generated repo (foundry.json has a base) lacks that
+// history and never ran that copy, so it gets null.
+const generated = Boolean(JSON.parse(readFileSync("foundry.json", "utf8")).base);
 const oldBrain = (rev) => {
-  try {
-    const f = join(tmp, `brain-${rev}.mjs`);
-    writeFileSync(f, git(".", "show", `${rev}:scripts/brain.mjs`));
-    return f;
-  } catch { return null; }
+  if (generated) return null;
+  const f = join(tmp, `brain-${rev}.mjs`);
+  writeFileSync(f, git(".", "show", `${rev}:scripts/brain.mjs`));
+  return f;
 };
 
 function clone(name) {
