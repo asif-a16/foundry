@@ -21,3 +21,7 @@ From a name and a description to a private repo on the default template.
 
 ## P3: tropos (planned, no specs yet)
 - Move tropos onto foundry's core.
+
+## P4: Team projects
+Foundry fits teams of several people, and review converges instead of repeating settled points.
+- P4-01 Cross-review that knows the project and settles disagreements
