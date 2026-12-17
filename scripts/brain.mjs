@@ -184,8 +184,8 @@ const mergedPr = (b) => {
 function pushBeat(id, text, opts) {
   return commitBrain(`beat ${id}`, (f, beats) => {
     // Only the claim's own worktree refreshes its heartbeat, so a stale claim stays visible.
-    const claimed = parse(f["TASKS.md"]).rows.find((r) => r.ticket === id)?.branch;
-    if ((claimed && claimed !== branch()) || (beats.people?.[id] && beats.people[id] !== teammate())) return false;
+    const r = parse(f["TASKS.md"]).rows.find((x) => x.ticket === id);
+    if ((r?.owner && r.owner !== agent()) || (r?.branch && r.branch !== branch()) || (beats.people?.[id] && beats.people[id] !== teammate())) return false;
     beats[id] = { agent: agent(), teammate: teammate(), branch: branch(), text: text || beats[id]?.text || "", at: new Date().toISOString() };
   }, opts);
 }
@@ -290,7 +290,8 @@ const commands = {
       console.log(`${r.ticket.padEnd(7)} ${(r.status || "todo").padEnd(7)} ${r.title}${by ? ` (${by})` : ""}`);
       if (r.question) console.log(`        Q: ${r.question}`);
       if (r.status === "doing") {
-        const b = beats[r.ticket];
+        // A heartbeat from anyone but the claiming teammate (e.g. an older copy) does not keep a claim alive.
+        const b = people[r.ticket] && beats[r.ticket]?.teammate !== people[r.ticket] ? null : beats[r.ticket];
         console.log(b ? `        ${minsAgo(b.at) > STALE_MIN ? "STALE " : ""}beat ${minsAgo(b.at)}m ago${b.text ? `: ${b.text}` : ""}` : "        no heartbeat yet");
       }
     }

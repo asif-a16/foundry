@@ -337,6 +337,7 @@ test("two teammates on one harness keep their own claims, beside older brain.mjs
   assert.equal(brain(p2, "claude", "log", "from p2").status, 0);
   assert.match(brainFile(a, "LOG.md"), /claude \(p2\)@claude\/P6-05-x · from p2/);
   brain(p2, "claude", "beat", "P6-05", "not mine");
+  brain(p1, "codex", "beat", "P6-05", "other harness");
   git(p1, "checkout", "--quiet", "-b", "claude/P6-05-other");
   brain(p1, "claude", "beat", "P6-05", "other worktree");
   assert.deepEqual(["teammate", "text"].map((k) => JSON.parse(brainFile(a, "beats.json"))["P6-05"][k]), ["p1", "claimed"]);
@@ -348,7 +349,7 @@ test("two teammates on one harness keep their own claims, beside older brain.mjs
   assert.equal(run(p2, "beat", "P6-05", "old beat").status, 0);
   assert.equal(run(p2, "log", "old line").status, 0);
   assert.equal(JSON.parse(brainFile(a, "beats.json")).people["P6-05"], "p1");
-  assert.match(brain(a, "claude", "show", "--all").stdout, /P6-05 .*\(claude \(p1\) · claude\/P6-05-x\)/);
+  assert.match(brain(a, "claude", "show", "--all").stdout, /P6-05 .*\(claude \(p1\) · claude\/P6-05-x\)\n +no heartbeat yet/);
 
   git(p2, "checkout", "--quiet", "-b", "claude/P6-06-y");
   assert.equal(run(p2, "claim", "P6-06").status, 0);
