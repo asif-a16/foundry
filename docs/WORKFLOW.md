@@ -44,4 +44,4 @@ Why the workflow in `AGENTS.md` is shaped as it is.
 - **A PR can't change its reviewer:** agents run the root checkout's script (main). Antigravity reviews a copy of main without `.agents/hooks.json`, under deny rules that stop it writing or running anything.
 - **Docs-only PRs** get a plan checklist; implementation detail is left to the ticket, where tests settle it.
 
-**Merge gate:** `scripts/merge.sh` merges only if the latest review is PASS for the exact head commit, CI is green and there are no conflicts.
+**Merge gate:** `scripts/merge.sh` merges only if the latest review is PASS for the exact head commit and says `UI change: no`, CI is green and there are no conflicts. The reviewer judges UI for the whole PR; the owner checks and merges UI changes by hand.

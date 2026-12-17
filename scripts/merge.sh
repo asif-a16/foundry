@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# The only way agents merge: no guard files touched, latest cross-review is PASS for the
-# current head commit, every `check` status is green, no conflicts.
+# The only way agents merge.
 #   bash scripts/merge.sh <pr>
 # Always runs origin/main's copy with origin/main's guard list (scripts/guard.sh), so a PR
 # cannot edit its way past these gates.
@@ -35,6 +34,8 @@ REVIEW="$(gh pr view "$PR" --json comments \
 [ -n "$REVIEW" ] || fail "no cross-review: bash scripts/xreview.sh $PR"
 case "$REVIEW" in "Cross-review: PASS"*) ;; *) fail "latest cross-review is not PASS";; esac
 grep -q "Reviewed commit: $HEAD" <<<"$REVIEW" || fail "cross-review is for an older commit: re-run xreview.sh $PR"
+! grep -qx "UI change: yes" <<<"$REVIEW" || fail "the review marks it a UI change. The owner checks UI by hand and merges it on GitHub (node scripts/brain.mjs set <id> blocked --q \"UI PR #$PR: owner checks and merges by hand\")"
+grep -qx "UI change: no" <<<"$REVIEW" || fail "cross-review has no UI verdict: update the root checkout (git pull --ff-only on main), then re-run xreview.sh $PR"
 
 # Statuses register a few seconds after a push. `check` runs on PR code, `check-base` from main.
 ci() { gh pr checks "$PR" --json name,bucket --jq '[.[] | select(.name | startswith("check"))] | if length == 0 then "" elif all(.bucket == "pass") then "pass" elif any(.bucket == "pending") then "pending" else "fail" end' 2>/dev/null || true; }

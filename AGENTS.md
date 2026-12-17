@@ -118,8 +118,8 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
    - Codex from the ChatGPT desktop app isn't on PATH; the script finds it (`--which`).
    - Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex. That one missing or signed out → the third; both → a fresh session of the author's.
 6. BLOCKING → fix, push, re-run. Still BLOCKING after 5 rounds → `set <id> blocked --q "..."` for the human.
-7. `bash scripts/merge.sh <n>` merges only with a PASS review of the head commit, green CI and no conflicts. The ticket goes `done` automatically.
-   - It refuses any PR touching a guard file (`guard.toml` lists them). Hand it to the owner: `set <id> blocked --q "guard-file PR #<n>: owner merges by hand"`. Never weaken a check to get past it.
+7. `bash scripts/merge.sh <n>` merges only with a PASS review of the head commit that says `UI change: no`, green CI and no conflicts. The ticket goes `done` automatically.
+   - It refuses any PR touching a guard file (`guard.toml` lists them) or judged a UI change by the reviewer. Hand it to the owner: `set <id> blocked --q "guard-file PR #<n>: owner merges by hand"` (or "UI PR"). Never weaken a check to get past it.
 
 ## Git
 - Never credit Claude, Anthropic, Codex, OpenAI, Antigravity, Gemini or Google in commits or PRs: no `Co-Authored-By`, no "Generated with". The owner (Project) is the sole author.

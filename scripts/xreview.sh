@@ -19,11 +19,12 @@ No what-ifs: a bug needs a failure in normal use (the AGENTS.md workflows on our
 Test each finding: would I block this PR if this were its only problem? If not, drop it.
 Output only this, no preamble, summary, praise or hedging:
 - first line exactly 'Cross-review: PASS' or 'Cross-review: BLOCKING' (BLOCKING if and only if there is a finding);
-- on PASS, the second line is 'Looks good.' and nothing follows;
+- on PASS, the second line is 'Looks good.';
 - on BLOCKING, the findings, most severe first, numbered, each in three short lines:
   '1. [P0|P1] <path>:<line>: <the problem, one sentence>.'
   '   Why: <the concrete failure or cost, one sentence>.'
-  '   Fix: <the exact change; numbered steps if more than one>.'"
+  '   Fix: <the exact change; numbered steps if more than one>.'
+- last line, always: 'UI change: yes' if the PR as a whole changes anything a user sees or interacts with (screens, layout, styling, UI text, UI components), else 'UI change: no'. merge.sh leaves UI changes to the owner."
 
 CODE_CHECKLIST="Code P0/P1 also includes: missing tests for new behaviour in a foundation path (the RISKY paths below; a fix's test that passes on the pre-fix code counts as missing); interface changes missing from docs/ARCHITECTURE.md.
 Maintenance costs, P1 with no failure needed, since every line is maintained:
@@ -216,7 +217,7 @@ fi
 
 [ -s "$out" ] || { echo "$REVIEWER returned nothing: probably logged out. Run '$REVIEWER' once to log in." >&2; exit 1; }
 head -1 "$out"
-grep -qE '^Cross-review: (PASS|BLOCKING)' "$out" || { echo "review output malformed, not posting" >&2; cat "$out" >&2; exit 1; }
+grep -qE '^Cross-review: (PASS|BLOCKING)' "$out" && grep -qE '^UI change: (yes|no)$' "$out" || { echo "review output malformed, not posting" >&2; cat "$out" >&2; exit 1; }
 printf '\n\nReviewer: %s (%s)\nReviewed commit: %s\n' "$REVIEWER" "$MODEL_NOTE" "$SHA" >> "$out"
 gh pr comment "$PR" --body-file "$out" >/dev/null
 mkdir -p "$(dirname "$STATE_FILE")"
