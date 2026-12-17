@@ -20,7 +20,7 @@ asif-a16/foundry#27 went 5 rounds BLOCKING on two findings the author had answer
 ## Acceptance criteria
 - [ ] The reviewer gets the ticket spec named in the PR body; an upstream PR names the generated repo's ticket and the reviewer gets that spec.
 - [ ] On a re-review, the reviewer gets the author's PR comments posted since the previous review, fenced as untrusted data like the previous review.
-- [ ] A previous finding the author answered is re-reported only with a reason that refutes the answer; a finding that contradicts the ticket's acceptance criteria is reported as a question for the owner, not BLOCKING.
+- [ ] A previous finding the author answered is re-reported only with a reason that refutes the answer; a finding that contradicts the ticket's acceptance criteria still blocks merge but is marked for the owner to settle, not for the author to fix. A finding that breaks an AGENTS.md invariant blocks as before, whatever the ticket says.
 - [ ] A disagreement repeated unchanged for two rounds ends the loop early: the PR goes to the owner with both positions, instead of waiting for round 5.
 - [ ] Core AGENTS.md says authorship follows the Project section; foundry's own Project section keeps "owner is the sole author". The reviewer takes project rules from the PR's repo, not from foundry.
 - [ ] Tests: `xreview.test.sh` covers spec and author comments reaching the prompt, the fence, and the early hand-off.
