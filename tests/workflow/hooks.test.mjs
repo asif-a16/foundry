@@ -87,7 +87,16 @@ for (const [name, hooks, dir, watch] of [
   s.s.last = 0; // skip watch's 60 s throttle
   writeFileSync(state, JSON.stringify(s));
   if (name === "codex") {
-    assert.match(JSON.parse(run("PostToolUse")[0]).hookSpecificOutput.additionalContext, /note for @P0-01/);
+    const prompt = JSON.parse(run(watch)[0]).hookSpecificOutput;
+    assert.equal(prompt.hookEventName, "UserPromptSubmit");
+    assert.match(prompt.additionalContext, /note for @P0-01/);
+    brain(other, "log", "second note for @P0-01");
+    const latest = JSON.parse(readFileSync(state, "utf8"));
+    latest.s.last = 0;
+    writeFileSync(state, JSON.stringify(latest));
+    const post = JSON.parse(run("PostToolUse")[0]).hookSpecificOutput;
+    assert.equal(post.hookEventName, "PostToolUse");
+    assert.match(post.additionalContext, /second note for @P0-01/);
   } else {
     assert.match(text(run(watch)), /note for @P0-01/);
     assert.deepEqual(run("PostToolUse").map((o) => JSON.parse(o)), [{}]);
