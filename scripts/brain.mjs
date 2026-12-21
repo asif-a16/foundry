@@ -410,7 +410,8 @@ const commands = {
       if (flags.hook) try { const h = JSON.parse(readFileSync(0, "utf8")); sid = h.session_id || h.conversationId || sid; } catch {}
       const s = readState()[sid] || {};
       const save = (v) => writeState({ ...readState(), [sid]: v });
-      const say = (text) => console.log(flags.post ? JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: text } }) : text);
+      const event = flags.post ? "PostToolUse" : flags.hook && agent() === "codex" ? "UserPromptSubmit" : null;
+      const say = (text) => console.log(event ? JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: text } }) : text);
       if (!flags.force && Date.now() - (s.last || 0) < 60000) return;
       save({ ...s, last: Date.now() });
       const gotBrain = fetchRef(BRAIN, 8000), gotMain = fetchRef("main", 8000);
