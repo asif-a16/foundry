@@ -13,6 +13,8 @@ const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8",
 const envFor = (agent) => {
   const e = { ...process.env, BRAIN_AGENT: agent, GH_TOKEN: "", GIT_TERMINAL_PROMPT: "0" };
   delete e.CLAUDECODE;
+  delete e.CLAUDE_CODE_SESSION_ID;
+  delete e.CODEX_THREAD_ID;
   // new.test.mjs sets a git identity through the environment; each clone's own user.name is the teammate.
   delete e.GIT_CONFIG_COUNT;
   return e;
@@ -107,6 +109,29 @@ test("watch shows other agents' log lines, not your own", () => {
   const out = brain(b, "codex", "watch", "--force").stdout;
   assert.match(out, /heads up from a/);
   assert.doesNotMatch(out, /my own line/);
+});
+
+test("watch reports the lines it cuts and never cuts a tagged one", () => {
+  brain(b, "codex", "watch", "--force");
+  brain(a, "claude", "log", "for you @codex");
+  for (let i = 1; i <= 9; i++) brain(a, "claude", "log", `note ${i}`);
+  const out = brain(b, "codex", "watch", "--force").stdout;
+  assert.match(out, /for you/);
+  assert.doesNotMatch(out, /note 1\n/);
+  assert.match(out, /\(1 older not shown/);
+});
+
+test("wait returns for a tagged line or the awaited author, and marks lines read", () => {
+  const wait = (...args) => brain(b, "codex", "wait", "--minutes", "0.001", ...args).stdout;
+  brain(b, "codex", "watch", "--force");
+  brain(a, "claude", "log", "@codex (Someone Else) and @claude");
+  assert.match(wait(), /^Nothing for you.*\n\[brain\] new log:/);
+  assert.match(wait(), /^Nothing for you.*\n$/);
+  brain(a, "claude", "log", "@codex ideas pushed");
+  assert.match(wait(), /^\[brain\] new log:\n.*ideas pushed/);
+  assert.equal(brain(b, "codex", "watch", "--force").stdout, "");
+  brain(a, "claude", "log", "untagged handoff");
+  assert.match(wait("--from", "claude"), /^\[brain\] new log:\n.*untagged handoff/);
 });
 
 test("set records status, PR and question", () => {

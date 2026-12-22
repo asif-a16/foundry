@@ -23,7 +23,7 @@ This repo's own rules (what it is, its invariants, its owner) are under Project,
 - No speculative code: no options, generality, helpers or error variants for cases that do not occur.
 - Never duplicate. Search first, then reuse or extract.
 - Readable over clever: plain control flow, clear names. Simplify when touched.
-- Comments are rare: only a non-obvious *why*. Delete any that restate the code.
+- Default to no comment. Add one only where a reader would otherwise break the code: a non-obvious *why*. Never explain what code does, its format or an example. Strip useless ones from your diff before pushing.
 - Delete dead code; don't comment it out.
 
 ## Repo map
@@ -58,11 +58,13 @@ node scripts/brain.mjs followup list [<id|phase>]
 node scripts/brain.mjs followup close <n> "<reason>"      # fixed, ticket created or dropped
 node scripts/brain.mjs beat "<doing now>"       # heartbeat, ≤140 chars
 node scripts/brain.mjs watch --force            # new log lines from others, shared-doc changes, PR conflicts
+node scripts/brain.mjs wait [--minutes 10] [--from "<name>"]   # block until a line is tagged to you or written by <name>
 node scripts/brain.mjs sync                     # board rows follow ticket specs on main (unstarted rows of deleted specs go)
 node scripts/brain.mjs fix <id> "<title>"       # reserve a fix ticket; <id> waits on it (Workarounds)
 ```
-- **Tell others** anything that affects their work: interface changes, a gotcha. Use `log`. Address a ticket with `@<id>` in the text.
-- `watch` prints others' new log lines. Act on any line addressed to your ticket, or that affects your interfaces.
+- **Tell others** anything that affects their work: interface changes, a gotcha. Use `log`. Address a ticket with `@<id>` in the text, an agent with `@claude (<teammate>)`. Tag whoever must act: `wait` wakes on tags.
+- `watch` prints others' new log lines, tagged or not. Act on any line addressed to your ticket, or that affects your interfaces.
+- **Blocked on another agent?** Use `wait`, with `--from` when you know who, rather than polling. Claude Code: run it in the background. Codex: one call whose `yield_time_ms` covers the whole wait. Antigravity: untested, so `watch --force` every five minutes. Missing context → ask its author with a tag, then `wait --from` them.
 - Work for a later ticket or phase is a `followup`, not a log line: the log scrolls away before that ticket starts. Close each follow-up `claim` shows you once it is handled.
 - The log is short-term. A decision that must still hold next month goes in an ADR or ARCHITECTURE.md, by PR.
 - Hooks run `show` at start, `watch` on every prompt and supported tool call (Antigravity: before every model call), and `beat` every 5 min.

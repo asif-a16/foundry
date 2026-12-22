@@ -15,6 +15,7 @@
 //   node scripts/brain.mjs sync                       board rows from docs/tickets/*.md on origin/main; drops unstarted rows whose spec is gone
 //   node scripts/brain.mjs fix <id> "<title>"         reserve a fix ticket in <id>'s phase; <id> waits on it
 //   node scripts/brain.mjs watch [--force]            new log lines, shared-doc changes, PR conflicts
+//   node scripts/brain.mjs wait [--minutes 10] [--from "<name>"]   block until a line tagged @you or @<your ticket>, or written by <name>, arrives
 //   node scripts/brain.mjs close-merged               review tickets whose PR merged -> done
 //   node scripts/brain.mjs init                       create the brain branch (once)
 //   node scripts/brain.mjs whoami                     agent name: claude, codex or antigravity
@@ -35,7 +36,7 @@ const STATUSES = ["todo", "doing", "blocked", "review", "done"];
 const ID = /^P\d+[a-z]?-\d+$/i;
 const PHASE = /^P\d+[a-z]?$/i;
 const SHARED = /^(AGENTS\.md|docs\/(VISION|ARCHITECTURE|ROADMAP)\.md|docs\/(decisions|tickets)\/|project\/)/;
-const STALE_MIN = 15, SHOW_NEXT = 3, LOG_KEEP = 100, AUTO_BEAT_MS = 5 * 60000, RETRY_MS = 60000;
+const STALE_MIN = 15, SHOW_NEXT = 3, SHOW_LOG = 8, LOG_KEEP = 100, AUTO_BEAT_MS = 5 * 60000, RETRY_MS = 60000, WAIT_MS = 15000;
 const HEAD = "| Ticket | Title | Needs | Owner | Status | Branch | PR | Question |";
 
 const fail = (msg) => { console.error(msg); process.exit(1); };
@@ -174,6 +175,19 @@ const stamp = () => new Date().toISOString().slice(0, 16).replace("T", " ") + "Z
 const signature = () => `${who(agent(), teammate())}@${branch() || "?"}`;
 const addLog = (f, text) => { f["LOG.md"] = prepend(f["LOG.md"] || "# Log\n", [`- ${stamp()} · ${signature()} · ${text}`]); };
 const logLines = (md) => md.split("\n").filter((l) => l.startsWith("- "));
+const freshLines = (from, to) => {
+  const seen = new Set(logLines(read(from, "LOG.md")));
+  return logLines(read(to, "LOG.md")).filter((l) => !seen.has(l) && !l.includes(` · ${signature()} · `));
+};
+function tagged(lines) {
+  const me = `@${who(agent(), teammate())}`, any = new RegExp(`@(${[agent(), ticketOfBranch()].filter(Boolean).join("|")})(?! \\(|[\\w/-])`, "i");
+  return lines.filter((l) => { const text = l.split(" · ").slice(2).join(" · "); return text.includes(me) || any.test(text); });
+}
+function digest(fresh) {
+  const mine = fresh.length > SHOW_LOG ? tagged(fresh) : [];
+  const kept = fresh.filter((l, i) => i < SHOW_LOG || mine.includes(l)), cut = fresh.length - kept.length;
+  return `[brain] new log:\n${kept.join("\n")}${cut ? `\n(${cut} older not shown: git show origin/${BRAIN}:LOG.md)` : ""}`;
+}
 const mergedPr = (b) => {
   try {
     const prs = JSON.parse(sh("gh", ["pr", "list", "--head", b, "--state", "all", "--json", "number,state"], { cwd: root, timeout: 15000 }));
@@ -408,6 +422,8 @@ const commands = {
     try {
       let sid = "default";
       if (flags.hook) try { const h = JSON.parse(readFileSync(0, "utf8")); sid = h.session_id || h.conversationId || sid; } catch {}
+      // Antigravity gives commands no session id: wait uses this one.
+      if (flags.hook) writeState({ ...readState(), sessions: { ...readState().sessions, [agent()]: sid } });
       const s = readState()[sid] || {};
       const save = (v) => writeState({ ...readState(), [sid]: v });
       const event = flags.post ? "PostToolUse" : flags.hook && agent() === "codex" ? "UserPromptSubmit" : null;
@@ -419,9 +435,8 @@ const commands = {
       const brainNow = tryGit(["rev-parse", `origin/${BRAIN}`]), mainNow = tryGit(["rev-parse", "origin/main"]);
       const out = [];
       if (s.brain && s.brain !== brainNow) {
-        const seen = new Set(logLines(read(s.brain, "LOG.md")));
-        const fresh = logLines(read(brainNow, "LOG.md")).filter((l) => !seen.has(l) && !l.includes(` · ${signature()} · `));
-        if (fresh.length) out.push("[brain] new log:\n" + fresh.slice(0, 8).join("\n"));
+        const fresh = freshLines(s.brain, brainNow);
+        if (fresh.length) out.push(digest(fresh));
       }
       if (s.main && s.main !== mainNow) {
         const files = tryGit(["diff", "--name-only", s.main, mainNow]).split("\n").filter((f) => SHARED.test(f));
@@ -431,6 +446,27 @@ const commands = {
       save({ ...s, last: Date.now(), brain: brainNow, main: mainNow });
       if (out.length) say(out.join("\n"));
     } catch {}
+  },
+
+  wait() {
+    const minutes = Number(flags.minutes ?? 10);
+    if (!(minutes > 0) || flags.from === true) fail('Usage: wait [--minutes n] [--from "<teammate or agent>"]');
+    const from = flags.from?.toLowerCase();
+    const awaited = (l) => from && l.split(" · ")[1].split("@")[0].toLowerCase().includes(from);
+    const sid = process.env.CLAUDE_CODE_SESSION_ID || process.env.CODEX_THREAD_ID || readState().sessions?.[agent()] || "default";
+    const start = tryGit(["rev-parse", `origin/${BRAIN}`]), end = Date.now() + minutes * 60000;
+    for (let online = fetchRef(BRAIN) || fail("Cannot fetch the brain from here."); ; online = fetchRef(BRAIN)) {
+      const s = readState()[sid] || {}, now = tryGit(["rev-parse", `origin/${BRAIN}`]);
+      const fresh = freshLines(s.brain || start, now), left = end - Date.now();
+      const hit = tagged(fresh).length || fresh.some(awaited);
+      if (hit || left <= 0) {
+        writeState({ ...readState(), [sid]: { ...s, last: Date.now(), brain: now } });
+        if (!hit) console.log(`Nothing for you in ${minutes} min${online ? "" : " (offline)"}.`);
+        if (fresh.length) console.log(digest(fresh));
+        return;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.min(left, WAIT_MS));
+    }
   },
 
   whoami() { console.log(agent()); },
@@ -448,5 +484,5 @@ const commands = {
   },
 };
 
-if (!commands[cmd]) fail(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(1, 20).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+if (!commands[cmd]) fail(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(1, 21).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
 commands[cmd]();
