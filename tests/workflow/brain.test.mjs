@@ -173,6 +173,19 @@ test("a codex session started from claude keeps its own read position", () => {
   assert.match(brain(b, "claude", "watch", "--force").stdout, /both should see/);
 });
 
+test("antigravity sessions carry their id from the hook to wait and keep separate read positions", () => {
+  const hook = (id) => spawnSync(process.execPath, [BRAIN, "watch", "--hook", "--force", "--as", "antigravity"], { cwd: b, env: envFor("antigravity"), encoding: "utf8", input: JSON.stringify({ conversationId: id }) }).stdout;
+  const wait = (id) => brain(b, "antigravity", "wait", "--minutes", "0.001", "--session", id).stdout;
+  assert.match(hook("one"), /--session one$/m);
+  assert.match(hook("two"), /--session two$/m);
+  assert.equal(hook("one"), "");
+  brain(a, "claude", "log", "@antigravity between watch and wait");
+  assert.match(hook("two"), /between watch and wait/);
+  assert.match(wait("two"), /^Nothing for you.*\n$/);
+  assert.match(wait("one"), /^\[brain\] new log:\n.*between watch and wait/);
+  assert.equal(hook("one"), "");
+});
+
 test("set records status, PR and question", () => {
   assert.equal(brain(a, "claude", "set", "P0-01", "blocked", "--q", "which scale?").status, 0);
   assert.match(rowOf(a, "P0-01"), /blocked .*which scale\?/);

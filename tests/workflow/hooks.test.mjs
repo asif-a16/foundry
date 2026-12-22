@@ -80,7 +80,7 @@ for (const [name, hooks, dir, watch] of [
   const text = (outs) => outs.map((o) => name === "codex" ? o : JSON.parse(o).injectSteps?.[0].systemMessage.systemMessage ?? "").join("");
 
   assert.match(text(run("SessionStart")), /P0-01\s+doing/);
-  assert.equal(text(run(watch)), ""); // first watch only records a baseline
+  assert.equal(text(run(watch)), name === "codex" ? "" : "[brain] your session: run wait with --session s"); // first watch only records a baseline
   brain(other, "log", "note for @P0-01");
   const state = join(a, ".git/brain-state.json");
   const s = JSON.parse(readFileSync(state, "utf8"));
