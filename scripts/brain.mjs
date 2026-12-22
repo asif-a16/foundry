@@ -190,7 +190,7 @@ function digest(fresh, awaited = () => false) {
   const kept = fresh.filter((l, i) => i < SHOW_LOG || mine.includes(l) || awaited(l) || /@P\d+[a-z]?-\d/i.test(l)), cut = fresh.length - kept.length;
   return `[brain] new log:\n${kept.join("\n")}${cut ? `\n(${cut} older not shown: git show origin/${BRAIN}:LOG.md)` : ""}`;
 }
-const session = () => process.env.CLAUDE_CODE_SESSION_ID || process.env.CODEX_THREAD_ID;
+const session = () => ({ claude: process.env.CLAUDE_CODE_SESSION_ID, codex: process.env.CODEX_THREAD_ID })[agent()];
 const mergedPr = (b) => {
   try {
     const prs = JSON.parse(sh("gh", ["pr", "list", "--head", b, "--state", "all", "--json", "number,state"], { cwd: root, timeout: 15000 }));

@@ -13,7 +13,7 @@ const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8",
 const envFor = (agent) => {
   const e = { ...process.env, BRAIN_AGENT: agent, GH_TOKEN: "", GIT_TERMINAL_PROMPT: "0" };
   delete e.CLAUDECODE;
-  delete e.CLAUDE_CODE_SESSION_ID;
+  e.CLAUDE_CODE_SESSION_ID = "claude-session";
   e.CODEX_THREAD_ID = agent === "codex" ? "wait-test" : "";
   // new.test.mjs sets a git identity through the environment; each clone's own user.name is the teammate.
   delete e.GIT_CONFIG_COUNT;
@@ -150,6 +150,26 @@ test("wait returns when the line arrives while it runs", async () => {
   await closed;
   assert.match(out, /^\[brain\] new log:\n.*late reply/);
   assert.ok(Date.now() - began < 30000);
+});
+
+test("ticket tags wake the ticket's agent and survive a cut in a root-checkout hook", () => {
+  const home = git(b, "branch", "--show-current");
+  brain(b, "codex", "watch", "--force");
+  git(b, "checkout", "--quiet", "-b", "codex/P0-01-tags");
+  brain(a, "claude", "log", "@P0-01 (merged) go on");
+  assert.match(brain(b, "codex", "wait", "--minutes", "0.001").stdout, /^\[brain\] new log:\n.*go on/);
+  git(b, "checkout", "--quiet", home);
+  brain(a, "claude", "log", "@P0-01 old note");
+  for (let i = 1; i <= 8; i++) brain(a, "claude", "log", `later ${i}`);
+  assert.match(brain(b, "codex", "watch", "--force").stdout, /old note/);
+});
+
+test("a codex session started from claude keeps its own read position", () => {
+  brain(b, "codex", "watch", "--force");
+  brain(b, "claude", "watch", "--force");
+  brain(a, "antigravity", "log", "both should see this");
+  assert.match(brain(b, "codex", "watch", "--force").stdout, /both should see/);
+  assert.match(brain(b, "claude", "watch", "--force").stdout, /both should see/);
 });
 
 test("set records status, PR and question", () => {
