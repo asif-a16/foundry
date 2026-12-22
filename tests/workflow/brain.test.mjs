@@ -158,10 +158,11 @@ test("ticket tags wake the ticket's agent and survive a cut in a root-checkout h
   git(b, "checkout", "--quiet", "-b", "codex/P0-01-tags");
   brain(a, "claude", "log", "@P0-01 (merged) go on");
   assert.match(brain(b, "codex", "wait", "--minutes", "0.001").stdout, /^\[brain\] new log:\n.*go on/);
-  git(b, "checkout", "--quiet", home);
+  git(b, "checkout", "--quiet", "main");
   brain(a, "claude", "log", "@P0-01 old note");
   for (let i = 1; i <= 8; i++) brain(a, "claude", "log", `later ${i}`);
   assert.match(brain(b, "codex", "watch", "--force").stdout, /old note/);
+  git(b, "checkout", "--quiet", home);
 });
 
 test("a codex session started from claude keeps its own read position", () => {
