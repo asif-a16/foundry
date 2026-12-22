@@ -14,7 +14,7 @@ const envFor = (agent) => {
   const e = { ...process.env, BRAIN_AGENT: agent, GH_TOKEN: "", GIT_TERMINAL_PROMPT: "0" };
   delete e.CLAUDECODE;
   delete e.CLAUDE_CODE_SESSION_ID;
-  delete e.CODEX_THREAD_ID;
+  e.CODEX_THREAD_ID = agent === "codex" ? "wait-test" : "";
   // new.test.mjs sets a git identity through the environment; each clone's own user.name is the teammate.
   delete e.GIT_CONFIG_COUNT;
   return e;
@@ -132,6 +132,24 @@ test("wait returns for a tagged line or the awaited author, and marks lines read
   assert.equal(brain(b, "codex", "watch", "--force").stdout, "");
   brain(a, "claude", "log", "untagged handoff");
   assert.match(wait("--from", "claude"), /^\[brain\] new log:\n.*untagged handoff/);
+  brain(a, "claude", "log", "awaited reply");
+  for (let i = 1; i <= 8; i++) brain(a, "antigravity", "log", `burst ${i}`);
+  assert.match(wait("--from", "claude"), /awaited reply/);
+});
+
+test("wait returns when the line arrives while it runs", async () => {
+  brain(b, "codex", "watch", "--force");
+  const waiter = spawn(process.execPath, [BRAIN, "wait", "--minutes", "1"], { cwd: b, env: envFor("codex") });
+  let out = "";
+  waiter.stdout.on("data", (d) => { out += d; });
+  const closed = new Promise((done) => waiter.on("close", done));
+  await new Promise((done) => setTimeout(done, 3000));
+  assert.equal(out, "");
+  brain(a, "claude", "log", "@codex late reply");
+  const began = Date.now();
+  await closed;
+  assert.match(out, /^\[brain\] new log:\n.*late reply/);
+  assert.ok(Date.now() - began < 30000);
 });
 
 test("set records status, PR and question", () => {

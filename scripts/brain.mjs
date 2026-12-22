@@ -180,14 +180,17 @@ const freshLines = (from, to) => {
   return logLines(read(to, "LOG.md")).filter((l) => !seen.has(l) && !l.includes(` · ${signature()} · `));
 };
 function tagged(lines) {
-  const me = `@${who(agent(), teammate())}`, any = new RegExp(`@(${[agent(), ticketOfBranch()].filter(Boolean).join("|")})(?! \\(|[\\w/-])`, "i");
+  const me = `@${who(agent(), teammate())}`, ticket = ticketOfBranch();
+  const any = new RegExp(`@(${agent()}(?! \\()${ticket && `|${ticket}`})(?![\\w/-])`, "i");
   return lines.filter((l) => { const text = l.split(" · ").slice(2).join(" · "); return text.includes(me) || any.test(text); });
 }
-function digest(fresh) {
+function digest(fresh, awaited = () => false) {
   const mine = fresh.length > SHOW_LOG ? tagged(fresh) : [];
-  const kept = fresh.filter((l, i) => i < SHOW_LOG || mine.includes(l)), cut = fresh.length - kept.length;
+  // Codex hooks run from the root checkout and cannot tell which ticket is theirs.
+  const kept = fresh.filter((l, i) => i < SHOW_LOG || mine.includes(l) || awaited(l) || /@P\d+[a-z]?-\d/i.test(l)), cut = fresh.length - kept.length;
   return `[brain] new log:\n${kept.join("\n")}${cut ? `\n(${cut} older not shown: git show origin/${BRAIN}:LOG.md)` : ""}`;
 }
+const session = () => process.env.CLAUDE_CODE_SESSION_ID || process.env.CODEX_THREAD_ID;
 const mergedPr = (b) => {
   try {
     const prs = JSON.parse(sh("gh", ["pr", "list", "--head", b, "--state", "all", "--json", "number,state"], { cwd: root, timeout: 15000 }));
@@ -420,10 +423,8 @@ const commands = {
     // Runs from hooks on every prompt and after every tool call.
     // Must be quiet, fast and never fail.
     try {
-      let sid = "default";
+      let sid = session() || "default";
       if (flags.hook) try { const h = JSON.parse(readFileSync(0, "utf8")); sid = h.session_id || h.conversationId || sid; } catch {}
-      // Antigravity gives commands no session id: wait uses this one.
-      if (flags.hook) writeState({ ...readState(), sessions: { ...readState().sessions, [agent()]: sid } });
       const s = readState()[sid] || {};
       const save = (v) => writeState({ ...readState(), [sid]: v });
       const event = flags.post ? "PostToolUse" : flags.hook && agent() === "codex" ? "UserPromptSubmit" : null;
@@ -453,16 +454,16 @@ const commands = {
     if (!(minutes > 0) || flags.from === true) fail('Usage: wait [--minutes n] [--from "<teammate or agent>"]');
     const from = flags.from?.toLowerCase();
     const awaited = (l) => from && l.split(" · ")[1].split("@")[0].toLowerCase().includes(from);
-    const sid = process.env.CLAUDE_CODE_SESSION_ID || process.env.CODEX_THREAD_ID || readState().sessions?.[agent()] || "default";
+    const sid = session();
     const start = tryGit(["rev-parse", `origin/${BRAIN}`]), end = Date.now() + minutes * 60000;
     for (let online = fetchRef(BRAIN) || fail("Cannot fetch the brain from here."); ; online = fetchRef(BRAIN)) {
-      const s = readState()[sid] || {}, now = tryGit(["rev-parse", `origin/${BRAIN}`]);
+      const s = (sid && readState()[sid]) || {}, now = tryGit(["rev-parse", `origin/${BRAIN}`]);
       const fresh = freshLines(s.brain || start, now), left = end - Date.now();
       const hit = tagged(fresh).length || fresh.some(awaited);
       if (hit || left <= 0) {
-        writeState({ ...readState(), [sid]: { ...s, last: Date.now(), brain: now } });
+        if (sid) writeState({ ...readState(), [sid]: { ...s, last: Date.now(), brain: now } });
         if (!hit) console.log(`Nothing for you in ${minutes} min${online ? "" : " (offline)"}.`);
-        if (fresh.length) console.log(digest(fresh));
+        if (fresh.length) console.log(digest(fresh, awaited));
         return;
       }
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.min(left, WAIT_MS));
