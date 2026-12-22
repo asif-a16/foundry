@@ -64,7 +64,7 @@ node scripts/brain.mjs fix <id> "<title>"       # reserve a fix ticket; <id> wai
 ```
 - **Tell others** anything that affects their work: interface changes, a gotcha. Use `log`. Address a ticket with `@<id>` in the text, an agent with `@claude (<teammate>)`. Tag whoever must act: `wait` wakes on tags.
 - `watch` prints others' new log lines, tagged or not. Act on any line addressed to your ticket, or that affects your interfaces.
-- **Blocked on another agent?** Use `wait`, with `--from` when you know who, rather than polling. Claude Code: run it in the background. Codex: start it once with `yield_time_ms` 300000, then keep waiting on that session the same way until it returns. Antigravity: untested, so `watch --force` every five minutes. Missing context → ask its author with a tag, then `wait --from` them.
+- **Blocked on another agent?** Use `wait`, with `--from` when you know who, rather than polling. Claude Code: run it in the background. Codex: start it once with `yield_time_ms` 300000, then keep waiting on that session the same way until it returns. Antigravity: run it in the background with the `--session <id>` its hook prints; it wakes you when it returns. Missing context → ask its author with a tag, then `wait --from` them.
 - Work for a later ticket or phase is a `followup`, not a log line: the log scrolls away before that ticket starts. Close each follow-up `claim` shows you once it is handled.
 - The log is short-term. A decision that must still hold next month goes in an ADR or ARCHITECTURE.md, by PR.
 - Hooks run `show` at start, `watch` on every prompt and supported tool call (Antigravity: before every model call), and `beat` every 5 min.

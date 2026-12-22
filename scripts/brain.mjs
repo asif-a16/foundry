@@ -15,7 +15,7 @@
 //   node scripts/brain.mjs sync                       board rows from docs/tickets/*.md on origin/main; drops unstarted rows whose spec is gone
 //   node scripts/brain.mjs fix <id> "<title>"         reserve a fix ticket in <id>'s phase; <id> waits on it
 //   node scripts/brain.mjs watch [--force]            new log lines, shared-doc changes, PR conflicts
-//   node scripts/brain.mjs wait [--minutes 10] [--from "<name>"]   block until a line tagged @you or @<your ticket>, or written by <name>, arrives
+//   node scripts/brain.mjs wait [--minutes 10] [--from "<name>"] [--session <id>]   block until a line tagged @you or @<your ticket>, or written by <name>, arrives
 //   node scripts/brain.mjs close-merged               review tickets whose PR merged -> done
 //   node scripts/brain.mjs init                       create the brain branch (once)
 //   node scripts/brain.mjs whoami                     agent name: claude, codex or antigravity
@@ -190,7 +190,7 @@ function digest(fresh, awaited = () => false) {
   const kept = fresh.filter((l, i) => i < SHOW_LOG || mine.includes(l) || awaited(l) || /@P\d+[a-z]?-\d/i.test(l)), cut = fresh.length - kept.length;
   return `[brain] new log:\n${kept.join("\n")}${cut ? `\n(${cut} older not shown: git show origin/${BRAIN}:LOG.md)` : ""}`;
 }
-const session = () => ({ claude: process.env.CLAUDE_CODE_SESSION_ID, codex: process.env.CODEX_THREAD_ID })[agent()];
+const session = () => flags.session || ({ claude: process.env.CLAUDE_CODE_SESSION_ID, codex: process.env.CODEX_THREAD_ID })[agent()];
 const mergedPr = (b) => {
   try {
     const prs = JSON.parse(sh("gh", ["pr", "list", "--head", b, "--state", "all", "--json", "number,state"], { cwd: root, timeout: 15000 }));
@@ -444,6 +444,8 @@ const commands = {
         if (files.length) out.push(`[brain] main changed: ${files.join(", ")}\nRead them from origin/main. Rules, vision or architecture changed → update your branch (rebase if no PR yet, else merge origin/main).`);
       }
       out.push(...conflictNotices(mainNow));
+      // Antigravity gives its session id to hooks only, so the agent has to carry it to `wait`.
+      if (agent() === "antigravity" && sid !== "default" && (out.length || !s.brain)) out.push(`[brain] your session: run wait with --session ${sid}`);
       save({ ...s, last: Date.now(), brain: brainNow, main: mainNow });
       if (out.length) say(out.join("\n"));
     } catch {}
@@ -451,7 +453,7 @@ const commands = {
 
   wait() {
     const minutes = Number(flags.minutes ?? 10);
-    if (!(minutes > 0) || flags.from === true) fail('Usage: wait [--minutes n] [--from "<teammate or agent>"]');
+    if (!(minutes > 0) || flags.from === true || flags.session === true) fail('Usage: wait [--minutes n] [--from "<teammate or agent>"] [--session <id>]');
     const from = flags.from?.toLowerCase();
     const awaited = (l) => from && l.split(" · ")[1].split("@")[0].toLowerCase().includes(from);
     const sid = session();
