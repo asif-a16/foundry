@@ -15,6 +15,7 @@ Why the workflow in `AGENTS.md` is shaped as it is.
 - Antigravity has no prompt hook, so `watch` runs before every model call. Its hooks answer in JSON, so `hook.mjs --inject` turns output into a system message.
 - Codex runs hooks from the session's start folder, so they find the repo root with `git rev-parse --show-toplevel`. Antigravity runs them from `.agents/`, so they call `../scripts/hook.mjs`.
 - Only Claude Code marks its sessions (`CLAUDECODE`). Hooks pass `--as <agent>`; commands an agent types find the nearest `codex` or `agy`/`antigravity` ancestor process ([ADR 0004](decisions/0004-third-harness.md)).
+- Hooks fire only when an agent acts, so one blocked on another agent runs `wait`, which costs no tokens until it returns.
 - Hooks off: run `watch --force` before each step and `beat` every 10 min by hand.
 
 **Worktrees:** parallel features each get their own folder.

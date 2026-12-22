@@ -13,6 +13,8 @@ const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8",
 const envFor = (agent) => {
   const e = { ...process.env, BRAIN_AGENT: agent, GH_TOKEN: "", GIT_TERMINAL_PROMPT: "0" };
   delete e.CLAUDECODE;
+  e.CLAUDE_CODE_SESSION_ID = "claude-session";
+  e.CODEX_THREAD_ID = agent === "codex" ? "wait-test" : "";
   // new.test.mjs sets a git identity through the environment; each clone's own user.name is the teammate.
   delete e.GIT_CONFIG_COUNT;
   return e;
@@ -107,6 +109,68 @@ test("watch shows other agents' log lines, not your own", () => {
   const out = brain(b, "codex", "watch", "--force").stdout;
   assert.match(out, /heads up from a/);
   assert.doesNotMatch(out, /my own line/);
+});
+
+test("watch reports the lines it cuts and never cuts a tagged one", () => {
+  brain(b, "codex", "watch", "--force");
+  brain(a, "claude", "log", "for you @codex");
+  for (let i = 1; i <= 9; i++) brain(a, "claude", "log", `note ${i}`);
+  const out = brain(b, "codex", "watch", "--force").stdout;
+  assert.match(out, /for you/);
+  assert.doesNotMatch(out, /note 1\n/);
+  assert.match(out, /\(1 older not shown/);
+});
+
+test("wait returns for a tagged line or the awaited author, and marks lines read", () => {
+  const wait = (...args) => brain(b, "codex", "wait", "--minutes", "0.001", ...args).stdout;
+  brain(b, "codex", "watch", "--force");
+  brain(a, "claude", "log", "@codex (Someone Else) and @claude");
+  assert.match(wait(), /^Nothing for you.*\n\[brain\] new log:/);
+  assert.match(wait(), /^Nothing for you.*\n$/);
+  brain(a, "claude", "log", "@codex ideas pushed");
+  assert.match(wait(), /^\[brain\] new log:\n.*ideas pushed/);
+  assert.equal(brain(b, "codex", "watch", "--force").stdout, "");
+  brain(a, "claude", "log", "untagged handoff");
+  assert.match(wait("--from", "claude"), /^\[brain\] new log:\n.*untagged handoff/);
+  brain(a, "claude", "log", "awaited reply");
+  for (let i = 1; i <= 8; i++) brain(a, "antigravity", "log", `burst ${i}`);
+  assert.match(wait("--from", "claude"), /awaited reply/);
+});
+
+test("wait returns when the line arrives while it runs", async () => {
+  brain(b, "codex", "watch", "--force");
+  const waiter = spawn(process.execPath, [BRAIN, "wait", "--minutes", "1"], { cwd: b, env: envFor("codex") });
+  let out = "";
+  waiter.stdout.on("data", (d) => { out += d; });
+  const closed = new Promise((done) => waiter.on("close", done));
+  await new Promise((done) => setTimeout(done, 3000));
+  assert.equal(out, "");
+  brain(a, "claude", "log", "@codex late reply");
+  const began = Date.now();
+  await closed;
+  assert.match(out, /^\[brain\] new log:\n.*late reply/);
+  assert.ok(Date.now() - began < 30000);
+});
+
+test("ticket tags wake the ticket's agent and survive a cut in a root-checkout hook", () => {
+  const home = git(b, "branch", "--show-current");
+  brain(b, "codex", "watch", "--force");
+  git(b, "checkout", "--quiet", "-b", "codex/P0-01-tags");
+  brain(a, "claude", "log", "@P0-01 (merged) go on");
+  assert.match(brain(b, "codex", "wait", "--minutes", "0.001").stdout, /^\[brain\] new log:\n.*go on/);
+  git(b, "checkout", "--quiet", "main");
+  brain(a, "claude", "log", "@P0-01 old note");
+  for (let i = 1; i <= 8; i++) brain(a, "claude", "log", `later ${i}`);
+  assert.match(brain(b, "codex", "watch", "--force").stdout, /old note/);
+  git(b, "checkout", "--quiet", home);
+});
+
+test("a codex session started from claude keeps its own read position", () => {
+  brain(b, "codex", "watch", "--force");
+  brain(b, "claude", "watch", "--force");
+  brain(a, "antigravity", "log", "both should see this");
+  assert.match(brain(b, "codex", "watch", "--force").stdout, /both should see/);
+  assert.match(brain(b, "claude", "watch", "--force").stdout, /both should see/);
 });
 
 test("set records status, PR and question", () => {
