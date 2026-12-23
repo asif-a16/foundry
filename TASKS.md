@@ -16,3 +16,4 @@ Status: todo · doing · blocked · review · done.
 | P1-03 | Antigravity as a third harness |  | claude | done | claude/p1-03-antigravity-harness | 17 |  |
 | P1-04 | Core changes flow back to foundry | P1-01 | claude | done | claude/p1-04-core-upstream | 19 |  |
 | P4-01 | Cross-review that knows the project and settles disagreements |  | claude | blocked | claude/p4-01-review-context | 32 | guard-file PR #32: owner merges by hand |
+| P5-01 | Strip foundry to a lite core | P4-01 |  | todo |  |  |  |
