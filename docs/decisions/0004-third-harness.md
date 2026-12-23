@@ -1,6 +1,6 @@
 # 0004: Antigravity as a third harness
 
-**Status:** accepted · 2026-12-15
+**Status:** accepted · 2026-12-15; its identity and `hook.mjs` parts superseded by 0005
 
 ## Decision
 - **Identity:** Claude Code is known by `CLAUDECODE`. Codex and Antigravity set no environment marker, so hooks pass `--as <agent>`. A command an agent types finds the nearest `codex` or `agy`/`antigravity` process among its ancestors, else `codex`, using the process list worktree pruning already reads. `worktree.mjs` asks `brain.mjs whoami`, so both decide the same way.
