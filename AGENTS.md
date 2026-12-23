@@ -120,7 +120,7 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
    - Codex from the ChatGPT desktop app isn't on PATH; the script finds it (`--which`).
    - Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex. That one missing or signed out → the third; both → a fresh session of the author's.
 6. BLOCKING → fix, push, re-run. Disagree with a finding → answer it with your reason in a PR comment before re-running (not starting `Cross-review:`); the reviewer drops it or refutes the answer.
-   - A finding marked `[owner]` (it contradicts the ticket, or stayed disputed for two rounds) ends the loop: fix the others, push, `set <id> blocked --q "PR #<n>: settle the [owner] findings"`. The review holds both positions.
+   - A finding marked `[owner]` (it contradicts the ticket, or stayed disputed for two rounds) ends the loop: fix the others, push, `set <id> blocked --q "PR #<n>: settle the [owner] findings"`. The review holds both positions; the owner merges by hand or has it fixed.
    - Still BLOCKING after 5 rounds → `set <id> blocked --q "..."` for the human.
 7. `bash scripts/merge.sh <n>` merges only with a PASS review of the head commit that says `UI change: no`, green CI and no conflicts. The ticket goes `done` automatically.
    - It refuses any PR touching a guard file (`guard.toml` lists them) or judged a UI change by the reviewer. Hand it to the owner: `set <id> blocked --q "guard-file PR #<n>: owner merges by hand"` (or "UI PR"). Never weaken a check to get past it.

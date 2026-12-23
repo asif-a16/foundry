@@ -19,6 +19,7 @@ case "$*" in
     sha="$FAKE_HEAD"; [ "$n" -le "${FAKE_STALE:-0}" ] && sha=1111111111111111111111111111111111111111
     case "$*" in *baseRefName*) echo "$sha main" ;; *) echo "$sha" ;; esac ;;
   "pr view"*"--json body"*) printf '%b\n' "${FAKE_BODY:-Ticket: none}" ;;
+  "pr view"*isCrossRepository*) echo "${FAKE_FORK:-false}" ;;
   "pr view"*"--json author,comments"*) printf '%b\n' "${FAKE_ANSWERS:-}" ;;
   "api repos/team/app/contents/docs/tickets --jq"*) printf 'docs/tickets/P0-03-a.md\ndocs/tickets/P0-04-b.md\n' ;;
   "api "*"repos/team/app/contents/docs/tickets/P0-04-b.md") echo "upstream criteria" ;;
@@ -108,7 +109,7 @@ check "record without its base: full review" '! grep -q "^<delta>$" "$cap" && gr
 rm -f "$state"
 review "Cross-review: BLOCKING\n- [P1] old finding\n\nReviewer: codex\nReviewed commit: $c1" FAKE_HEAD="$c2"
 check "PR comment alone: context only, full rules" \
-  'grep -q "old finding" "$cap" && grep -q "^- open: neither. Report it again" "$cap" && grep -q "^Then apply the rules above to the whole PR" "$cap" && ! grep -q "^<delta>$" "$cap"'
+  'grep -q "old finding" "$cap" && grep -q "^This is a full re-review" "$cap" && grep -q "^- open: neither. Report it again" "$cap" && grep -q "^Then apply the rules above to the whole PR" "$cap" && ! grep -q "^<delta>$" "$cap"'
 
 printf 'Cross-review: PASS\n\nReviewed commit: %s\nReviewed base: %s\n' 3333333333333333333333333333333333333333 "$base" > "$state"
 review "" FAKE_HEAD="$c2"
@@ -152,6 +153,10 @@ rm -f "$state"; review "" FAKE_HEAD="$spec_head" FAKE_BODY="Ticket: team/app P0-
 check "upstream PR: the other repo's spec, not to be quoted" '[ "$(spec | sed -n 2p)" = "upstream criteria" ] && grep -q "never quote it" "$cap"'
 rm -f "$state" "$posted"; review "" FAKE_HEAD="$spec_head" FAKE_BODY="Ticket: P9-09"
 check "a named ticket without a spec fails" '[ ! -e "$posted" ] && grep -q "no spec found" "$bin/err"'
+rm -f "$state" "$posted"; review "" FAKE_HEAD="$spec_head" FAKE_BODY="Ticket: team/app P0-04" FAKE_FORK=true
+check "a fork cannot name another repo's ticket" '[ ! -e "$posted" ] && grep -q "fork" "$bin/err"'
+review "" FAKE_HEAD="$spec_head" FAKE_BODY="**Ticket:** P9-01"
+check "a malformed ticket line fails" '[ ! -e "$posted" ] && grep -q "PR body needs a line" "$bin/err"'
 git push -q -f origin main || fails=1; git checkout -q claude/test || fails=1; rm -f "$state"
 
 # Right after a push GitHub may still report the old head: the review must wait and record the new one.
