@@ -112,19 +112,21 @@ A hack around someone else's bug or gap becomes permanent. Fix the cause first, 
 2. `bash scripts/check.sh` must pass before every push.
 3. `git push -u origin HEAD`, then `gh pr create`.
    - Title in commit format.
-   - Body: ticket ID, a simple high-level overview of what the PR introduces and why (2–5 bullets, one plain line each).
+   - Body: `Ticket: <id>` on its own line (upstream PR: `Ticket: <owner>/<repo> <id>`, the project's ticket; no ticket: `Ticket: none`), then a simple high-level overview of what the PR introduces and why (2–5 bullets, one plain line each).
    - No implementation detail, review history or test logs; those live in code, the ticket and the brain log. No attribution footer.
 4. `node scripts/brain.mjs set <id> review --pr <n>`.
 5. **Cross-review by another harness:** `bash "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/scripts/xreview.sh" <n>`. It posts a PR comment.
    - This runs the root checkout's copy (main), never the PR's: a PR must not edit the reviewer that reviews it.
    - Codex from the ChatGPT desktop app isn't on PATH; the script finds it (`--which`).
    - Codex reviews Claude, Claude reviews Antigravity, Antigravity reviews Codex. That one missing or signed out → the third; both → a fresh session of the author's.
-6. BLOCKING → fix, push, re-run. Still BLOCKING after 5 rounds → `set <id> blocked --q "..."` for the human.
+6. BLOCKING → fix, push, re-run. Disagree with a finding → answer it with your reason in a PR comment before re-running (not starting `Cross-review:`); the reviewer drops it or refutes the answer.
+   - A finding marked `[owner]` (it contradicts the ticket, or stayed disputed for two rounds) ends the loop: fix the others, push, `set <id> blocked --q "PR #<n>: settle the [owner] findings"`. The review holds both positions.
+   - Still BLOCKING after 5 rounds → `set <id> blocked --q "..."` for the human.
 7. `bash scripts/merge.sh <n>` merges only with a PASS review of the head commit that says `UI change: no`, green CI and no conflicts. The ticket goes `done` automatically.
    - It refuses any PR touching a guard file (`guard.toml` lists them) or judged a UI change by the reviewer. Hand it to the owner: `set <id> blocked --q "guard-file PR #<n>: owner merges by hand"` (or "UI PR"). Never weaken a check to get past it.
 
 ## Git
-- Never credit Claude, Anthropic, Codex, OpenAI, Antigravity, Gemini or Google in commits or PRs: no `Co-Authored-By`, no "Generated with". The owner (Project) is the sole author.
+- Never credit Claude, Anthropic, Codex, OpenAI, Antigravity, Gemini or Google in commits or PRs: no `Co-Authored-By`, no "Generated with". Who authors commits is set in the Project section.
 - [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope)!: description`.
   - Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`.
   - Subject imperative, lowercase, no period, ≤72 chars. The body says why, wrapped at 72.
