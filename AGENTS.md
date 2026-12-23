@@ -49,7 +49,7 @@ node scripts/brain.mjs sync                  # board rows follow the specs on ma
 
 ## Worker loop
 Claude Code and Antigravity: `/work`. Codex: follow these steps.
-1. `show`. Continue the ticket you own that is `doing`, or `blocked` on something now done (`set` it `doing`, merge `origin/main`); else take `next`: `node scripts/worktree.mjs new "<feature name>" --ticket <id>`, `cd` into the worktree it prints, `claim <id>`. Nothing claimable → say so and stop.
+1. `show`. Continue the ticket you own that is `doing`, or `blocked` on something now done (`set` it `doing`, fetch and merge `origin/main`); else take `next`: `node scripts/worktree.mjs new "<feature name>" --ticket <id>`, `cd` into the worktree it prints, `claim <id>`. Nothing claimable → say so and stop.
 2. Read VISION, ARCHITECTURE, the ticket and the ADRs it links.
 3. Implement every acceptance criterion, and nothing outside the ticket. If the plan looks wrong, `log` it and propose a ticket change.
 4. Update ARCHITECTURE.md if interfaces changed; write an ADR for non-obvious choices.
@@ -66,7 +66,7 @@ Claude Code and Antigravity: `/work`. Codex: follow these steps.
 - Create them only with `worktree.mjs new` (no `--ticket` for other work). It cuts the branch `<agent>/<id>-<feature>` from fresh `origin/main` and prunes merged worktrees. Also: `list`, `prune`, `rm <feature>`.
 
 ## Pull requests
-1. Before the first push, rebase on `origin/main`; afterwards merge it, never force-push.
+1. `git fetch origin` before every rebase or merge of `origin/main`: nothing else keeps it fresh. Before the first push, rebase on it; afterwards merge it, never force-push.
 2. `bash scripts/check.sh` passes before every push.
 3. `git push -u origin HEAD`, then `gh pr create`. Title in commit format. Body: `Ticket: <id>` on its own line (`Ticket: none` without one, and on upstream PRs), then 2–5 plain bullets: what and why. No implementation detail or test logs.
 4. `node scripts/brain.mjs set <id> review --pr <n>`.
