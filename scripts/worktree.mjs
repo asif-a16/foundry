@@ -4,7 +4,7 @@
 //   node scripts/worktree.mjs new <feature name> [--ticket <id>] [--offline]
 //   node scripts/worktree.mjs list | prune | rm <feature>
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -76,7 +76,9 @@ function removeWorktree(root, w) {
   if (!existsSync(w.path)) return git(root, ["worktree", "remove", w.path], true).stderr.trim();
   if (dirty(w.path)) return files;
   // Windows can't delete a folder in use, and git would delete half of it before failing; a move fails whole.
-  const doomed = `${w.path}.removing`;
+  // Staged one level down, where another agent's prune does not look.
+  const doomed = path.join(treesDir(root), ".removing", path.basename(w.path));
+  mkdirSync(path.dirname(doomed), { recursive: true });
   const moved = git(root, ["worktree", "move", w.path, doomed], true);
   if (moved.status !== 0) return moved.stderr.trim();
   // Nobody can reach the old path now, so this check is final.
@@ -91,7 +93,9 @@ export function prune(root) {
   for (const w of managed(root)) {
     const slug = path.basename(w.path), tip = mergedTip(root, w), missing = !existsSync(w.path);
     if (!tip && !missing) continue;
-    const kept = removeWorktree(root, w);
+    let kept;
+    // Another agent's prune can take the folder away at any step.
+    try { kept = removeWorktree(root, w); } catch (e) { kept = e.message; }
     if (kept) { reports.push(`kept ${slug}: ${kept}`); continue; }
     // Compare-and-delete: keeps the branch if it moved since the check.
     if (tip) ok(root, ["update-ref", "-d", w.branch, tip]);

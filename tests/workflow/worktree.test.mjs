@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { create, listWorktrees, prune, remove, slugify } from "../../scripts/worktree.mjs";
 
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -108,6 +109,27 @@ test("a folder in use is kept whole, and pruned once free", { skip: process.plat
   p.kill();
   await exited;
   assert.deepEqual(prune(root), ["pruned busy-feature: merged into main"]);
+});
+
+test("agents pruning at once remove each merged worktree cleanly and none fails", async (t) => {
+  const root = repo(t);
+  // Merged together at the end: each create prunes what is merged by then.
+  const names = ["one thing", "two thing", "three thing"], dirs = names.map((n) => create(n, { cwd: root }));
+  for (const [i, dir] of dirs.entries()) {
+    commitIn(dir, `${i}.txt`);
+    git(dir, "push", "--quiet", "-u", "origin", "HEAD");
+  }
+  const merger = clone(root, "merger"), branches = names.map((n) => `claude/${slugify(n)}`);
+  for (const b of branches) git(merger, "merge", "--quiet", "--no-ff", "-m", "merge", `origin/${b}`);
+  git(merger, "push", "--quiet", "origin", "HEAD:main", ...branches.map((b) => `:${b}`));
+  git(root, "fetch", "--quiet", "--prune", "origin");
+  const script = pathToFileURL(resolve("scripts/worktree.mjs")).href;
+  const codes = await Promise.all(Array.from({ length: 4 }, () => new Promise((done) =>
+    spawn(process.execPath, ["--input-type=module", "-e", `import { prune } from "${script}"; prune(process.argv[1]);`, root], { stdio: "ignore" }).on("exit", done))));
+  assert.deepEqual(codes, [0, 0, 0, 0]);
+  assert.deepEqual(dirs.map((d) => existsSync(d)), [false, false, false]);
+  assert.equal(listWorktrees(root).length, 1);
+  assert.equal(git(root, "branch", "--list", "claude/*"), "");
 });
 
 test("redirected .trees is refused before anything changes", (t) => {

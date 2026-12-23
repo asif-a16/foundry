@@ -62,7 +62,7 @@ function logAll(a, ...lines) {
   commit(a, "brain", { "LOG.md": readFileSync(join(a, "LOG.md"), "utf8").trimEnd().replace(/\n+(?=- )|$/, () => `\n\n${add}`) });
 }
 
-describe("brain", { concurrency: 6 }, () => {
+describe("brain", { concurrency: 12 }, () => {
   test("sync follows the specs on main: adds, updates and drops unstarted rows, keeps started ones", async (t) => {
     const { a } = await world(t, { ...spec("P0-01"), ...spec("P0-02", "P0-01"), ...spec("P0-03"), ...spec("P0-04") });
     assert.match(rowOf(a, "P0-02"), /Title P0-02 \| P0-01 \|\s+\| todo/);
