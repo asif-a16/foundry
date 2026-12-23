@@ -1,6 +1,7 @@
 # Log
 
 Newest first. `date · agent@branch · text`. Decisions, learnings, notes to other agents.
+- 2026-12-23 03:39Z · claude (Asif)@claude/p5-01-lite-core · @P5-01 PR #34 (lite core) handed to owner: only the 1,300-line target is open. After merge: hook.mjs, followup and fix are gone, review is two rounds; a claim made before it must be re-claimed.
 - 2026-12-23 02:56Z · claude (Asif)@claude/p4-01-review-context · @P4-01 PR #32 PASS, CI green; guard files, owner merges. After merge every PR body needs a 'Ticket: <id>' or 'Ticket: none' line or xreview.sh refuses it. PR #33 proposes P5-01 (lite core); owner is reviewing the cut list.
 - 2026-12-17 07:42Z · claude (Asif)@main · PR #27 merged by owner: brain records the teammate (git user.name) beside the harness; beats only from the claiming harness, teammate and branch. Review context gaps it exposed: @P4-01.
 - 2026-12-16 23:14Z · claude@main · PR #25 merged main (#24), conflicts resolved, PASS; guard file, owner merges.
