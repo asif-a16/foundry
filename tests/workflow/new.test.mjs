@@ -1,5 +1,6 @@
 // End to end: scripts/new.mjs in local-only mode against a bare "origin" runs the new repo's own
 // check.sh (its workflow tests) and brain init/sync. No gh; git may use local paths only.
+// Slow, so it runs in CI, and locally only with E2E=1.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -13,7 +14,7 @@ const create = (dir, origin) => spawnSync(process.execPath, [join(ROOT, "scripts
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, env, encoding: "utf8" }).trim();
 const sections = (file) => readFileSync(file, "utf8").match(/^## .*/gm);
 
-test("creates a green repo on the default template, pushed with a synced brain; never overwrites", { timeout: 600000 }, () => {
+test("creates a green repo on the default template, pushed with a synced brain; never overwrites", { timeout: 600000, skip: !process.env.CI && !process.env.E2E && "runs in CI; locally: E2E=1" }, () => {
   const tmp = mkdtempSync(join(tmpdir(), "new-"));
   try {
     const origin = join(tmp, "origin.git"), dir = join(tmp, "demo");

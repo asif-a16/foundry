@@ -2,9 +2,9 @@
 
 [guard]
 # A PR touching any of these is merged only by the owner, by hand (merge.sh refuses it).
-# A trailing `/` is a directory; `path#section` is one TOML section of a file.
+# A trailing `/` is a directory.
 files = [
-  "guard.toml#guard",
+  "guard.toml",
   ".github/",
   ".githooks/",
   "scripts/check.sh",

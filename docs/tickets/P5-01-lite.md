@@ -18,7 +18,7 @@ AGENTS.md, `docs/WORKFLOW.md`, `scripts/`, `tests/workflow/`, [ADR 0001](../deci
 
 ## Interfaces
 - Consumes: nothing new.
-- Produces: a smaller core. `brain.mjs` keeps `show`, `next`, `claim`, `set`, `log`, `beat`, `watch`, `wait` and `sync`.
+- Produces: a smaller core. `brain.mjs` keeps `show`, `next`, `claim`, `set`, `log`, `watch`, `wait` and `sync`.
 
 ## Acceptance criteria
 Kept, since they are what makes unattended agents safe:
@@ -30,7 +30,7 @@ Process:
 - [ ] `check.sh` runs its tests in parallel and takes under 60 s locally. The end-to-end new-project test runs in CI on every PR, and locally only on request.
 
 Code:
-- [ ] `brain.mjs` loses follow-ups, fix reservations, log archives and support for older copies of itself. Open follow-ups are moved to tickets first. A blocking bug becomes an ordinary ticket.
+- [ ] `brain.mjs` loses follow-ups, fix reservations, heartbeats (owner's decision, 2026-12-23), log archives and support for older copies of itself. Open follow-ups are moved to tickets first. A blocking bug becomes an ordinary ticket.
 - [ ] `worktree.mjs` loses process hunting. It still never deletes unpushed, uncommitted or ignored files, and keeps a folder it cannot delete.
 - [ ] `scripts/` and `tests/workflow/` together are at most 1,300 lines, from 2,612, by removing features, not by compressing code or dropping tests of what stays.
 
