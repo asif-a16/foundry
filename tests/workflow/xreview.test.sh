@@ -13,10 +13,7 @@ case "$*" in
     sha="$FAKE_HEAD"; [ "$n" -le "${FAKE_STALE:-0}" ] && sha=1111111111111111111111111111111111111111
     case "$*" in *baseRefName*) echo "$sha main" ;; *) echo "$sha" ;; esac ;;
   "pr view"*"--json body"*) printf '%b\n' "${FAKE_BODY:-Ticket: none}" ;;
-  "pr view"*isCrossRepository*) echo "${FAKE_FORK:-false}" ;;
   "pr view"*"--json author,comments"*'.author.login == $author or (.body | startswith("Cross-review:"))'*) printf '%b\n' "${FAKE_DISCUSSION:-}" ;;
-  "api repos/team/app/contents/docs/tickets --jq"*) printf 'docs/tickets/P0-03-a.md\ndocs/tickets/P0-04-b.md\n' ;;
-  "api "*"repos/team/app/contents/docs/tickets/P0-04-b.md") echo "upstream criteria" ;;
   "pr view"*comments*)    printf '%b\n' "${FAKE_REVIEW:-}" ;;
   "pr comment"*)          for a; do f="$a"; done; cat "$f" > "$POSTED" ;;
 esac
@@ -91,10 +88,6 @@ review "$spec" FAKE_BODY="Ticket: P9-01\r\n\r\n- x"
 check "ticket: the base's spec, which the PR cannot loosen; invariants still bind" 'grep -A1 "^<ticket-" "$cap" | grep -qx "base criteria" && has "never excuses breaking"'
 review "$spec" FAKE_BODY="Ticket: P9-02"
 check "ticket: a new one's spec comes from its PR, fenced" 'grep -A1 "^<ticket-" "$cap" | grep -qx "new criteria" && [ "$(grep -c "^</ticket-" "$cap")" = 1 ]'
-review "$spec" FAKE_BODY="Ticket: team/app P0-04"
-check "upstream PR: the other repo's spec, not to be quoted" 'has "^upstream criteria$" && has "never quote it"'
-review "$spec" FAKE_BODY="Ticket: team/app P0-04" FAKE_FORK=true
-check "a fork cannot name another repo's ticket" '[ ! -e "$posted" ] && grep -q fork "$bin/err"'
 review "$spec" FAKE_BODY="Ticket: P9-09"
 check "a ticket without a spec fails" '[ ! -e "$posted" ] && grep -q "no spec found" "$bin/err"'
 review "$spec" FAKE_BODY="**Ticket:** P9-01"

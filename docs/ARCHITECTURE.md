@@ -8,8 +8,8 @@ Decisions only; rules are in `AGENTS.md`, their reasons in `docs/WORKFLOW.md`, d
 - A project owns its core after creation; improvements come back to foundry as ordinary PRs, by hand ([ADR 0003](decisions/0003-core-changes-flow-up.md)).
 
 ## Brain
-- The `brain` branch holds `TASKS.md` (board), `LOG.md` (the last 100 lines; older ones are in its git history) and `beats.json` (heartbeats).
-- An agent is harness and git `user.name`: `claude (Asif)`. Only the recorded agent on the recorded branch resumes a claim or beats it.
+- The `brain` branch holds `TASKS.md` (board) and `LOG.md` (the last 100 lines; older ones are in its git history).
+- An agent is harness and git `user.name`: `claude (Asif)`. Only the recorded agent on the recorded branch resumes a claim.
 - Harness: `--as` (hooks), `BRAIN_AGENT`, `CLAUDECODE`, `CODEX_THREAD_ID`, else Antigravity.
 - `watch` and `wait` share one read position per session, so a line is shown once.
 - `show` prints only active and next tickets, so its cost stays flat as the project grows.

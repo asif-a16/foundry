@@ -11,17 +11,6 @@
         "command": "node ../scripts/brain.mjs watch --hook --as antigravity --inject",
         "timeout": 15
       }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "command": "node ../scripts/brain.mjs beat --hook --as antigravity --inject",
-            "timeout": 20
-          }
-        ]
-      }
     ]
   }
 }

@@ -19,14 +19,13 @@ test("every harness runs the same brain commands", () => {
   assert.deepEqual(args(antigravity), {
     SessionStart: ["show --as antigravity --inject"],
     PreInvocation: ["watch --hook --as antigravity --inject"],
-    PostToolUse: ["beat --hook --as antigravity --inject"],
   });
 });
 
 for (const [name, hooks, dir, watch] of [
   ["codex", codex, "docs/tickets", "UserPromptSubmit"],
   ["antigravity", antigravity, ".agents", "PreInvocation"],
-]) test(`${name} hooks show, notify and beat from a subdirectory`, (t) => {
+]) test(`${name} hooks show and notify from a subdirectory`, (t) => {
   const tmp = mkdtempSync(join(tmpdir(), `${name}-hooks-`));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
   // No BRAIN_AGENT: the hooks name their harness.
@@ -52,12 +51,7 @@ for (const [name, hooks, dir, watch] of [
   const a = clone("a"), stateFile = join(a, ".git/brain-state.json");
   git(a, "checkout", "--quiet", "-b", `${name}/P0-01-first`);
   brain(a, "claim", "P0-01");
-  const beat = () => {
-    git(a, "fetch", "--quiet", "origin", "+refs/heads/brain:refs/remotes/origin/brain");
-    return JSON.parse(git(a, "show", "origin/brain:beats.json"))["P0-01"].at;
-  };
-  const claimed = beat();
-  const run = (event, i = 0) => execSync(hooks[event][i], { cwd: join(a, dir), env, encoding: "utf8", input: JSON.stringify({ [name === "codex" ? "session_id" : "conversationId"]: "s" }) });
+  const run = (event) => execSync(hooks[event][0], { cwd: join(a, dir), env, encoding: "utf8", input: JSON.stringify({ [name === "codex" ? "session_id" : "conversationId"]: "s" }) });
   const text = (out) => !out ? "" : name === "codex" ? JSON.parse(out).hookSpecificOutput : JSON.parse(out).injectSteps?.[0].systemMessage.systemMessage ?? "";
   const notified = (event, line) => {
     brain(other, "log", line);
@@ -74,6 +68,5 @@ for (const [name, hooks, dir, watch] of [
     if (name === "codex") assert.equal(out.hookEventName, event);
     assert.match(out.additionalContext ?? out, new RegExp(`note for ${event}`));
   }
-  assert.equal(text(run("PostToolUse", hooks.PostToolUse.length - 1)), "");
-  assert.notEqual(beat(), claimed);
+  assert.equal(text(run(watch)), "");
 });

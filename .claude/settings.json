@@ -44,8 +44,7 @@
     "PostToolUse": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/brain.mjs\" watch --post --hook", "timeout": 15 },
-          { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/brain.mjs\" beat --hook", "timeout": 20 }
+          { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/brain.mjs\" watch --post --hook", "timeout": 15 }
         ]
       }
     ]

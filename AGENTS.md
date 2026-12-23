@@ -21,7 +21,7 @@ These rules bind Claude Code (via CLAUDE.md), Codex and Antigravity equally; any
 | `docs/decisions/` | ADRs |
 | `scripts/`, `tests/workflow/` | Agent tooling and its tests |
 | `foundry.json`, `project/` | Core file list; this project's values that core reads (Layers) |
-| `brain` branch | Live status, log, heartbeats; written only by `scripts/brain.mjs` |
+| `brain` branch | Live status and log; written only by `scripts/brain.mjs` |
 
 Everything on main, this file included, changes by PR.
 
@@ -38,13 +38,12 @@ node scripts/brain.mjs next                  # first claimable ticket
 node scripts/brain.mjs claim <id>            # on the ticket branch
 node scripts/brain.mjs set <id> <todo|doing|blocked|review|done> [--q "question"] [--pr n]
 node scripts/brain.mjs log "<text>"          # notes to other agents
-node scripts/brain.mjs beat "<doing now>"    # heartbeat
-node scripts/brain.mjs watch --force         # others' new log lines, shared-doc changes
+node scripts/brain.mjs watch --force         # others' new log lines
 node scripts/brain.mjs wait [--minutes 10] [--from "<name>"]   # until a line is tagged to you or written by <name>
 node scripts/brain.mjs sync                  # board rows follow the specs on main
 ```
-- Hooks run `show` at start, `watch` on prompts and tool calls, and `beat` every 5 min.
-- `log` what affects others' work. Tag whoever must act: `@<ticket id>` or `@claude (<teammate>)`. Act on lines that concern you.
+- Hooks run `show` at start and `watch` on prompts and tool calls.
+- `log` what affects others' work, changed rules and interfaces included. Tag whoever must act: `@<ticket id>` or `@claude (<teammate>)`. Act on lines that concern you.
 - Blocked on another agent → `wait`, don't poll. Claude Code: in the background. Codex: once with `yield_time_ms` 300000, then keep waiting on that session. Antigravity: in the background with the `--session <id>` its hook prints.
 - The log is short-term: lasting decisions go in an ADR or ARCHITECTURE.md, later work in a ticket.
 
@@ -60,7 +59,7 @@ Claude Code and Antigravity: `/work`. Codex: follow these steps.
 
 - **Blocked by a bug outside your ticket:** don't work around it. Write a ticket for it (PR, then `sync`), `set` yours `blocked` naming it, and do that one first. Once it is merged, continue yours (step 1).
 - **New phase:** write its specs from `docs/tickets/_TEMPLATE.md` (PR), then `sync`.
-- **Stale ticket** (no beat for 30 min): `log` a question before taking it over; never take one with an open PR.
+- **Stale ticket** (`doing`, but no commit on its branch or log line for a day): `log` a question before taking it over; never take one with an open PR.
 
 ## Worktrees
 - Feature work happens in `.trees/<feature>`; the root checkout stays on `main`.
@@ -69,7 +68,7 @@ Claude Code and Antigravity: `/work`. Codex: follow these steps.
 ## Pull requests
 1. Before the first push, rebase on `origin/main`; afterwards merge it, never force-push.
 2. `bash scripts/check.sh` passes before every push.
-3. `git push -u origin HEAD`, then `gh pr create`. Title in commit format. Body: `Ticket: <id>` on its own line (upstream PR: `Ticket: <owner>/<repo> <id>`; none: `Ticket: none`), then 2–5 plain bullets: what and why. No implementation detail or test logs.
+3. `git push -u origin HEAD`, then `gh pr create`. Title in commit format. Body: `Ticket: <id>` on its own line (`Ticket: none` without one, and on upstream PRs), then 2–5 plain bullets: what and why. No implementation detail or test logs.
 4. `node scripts/brain.mjs set <id> review --pr <n>`.
 5. Cross-review, from the root checkout so a PR never edits its own reviewer:
    `bash "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/scripts/xreview.sh" <n>`

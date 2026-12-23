@@ -7,11 +7,6 @@
             "type": "command",
             "command": "node -e \"const c=require('child_process');const t=c.execSync('git rev-parse --show-toplevel').toString().trim();process.exit(c.spawnSync(process.execPath,[t+'/scripts/brain.mjs',...process.argv.slice(1)],{stdio:'inherit'}).status??1)\" watch --post --hook --as codex",
             "timeout": 15
-          },
-          {
-            "type": "command",
-            "command": "node -e \"const c=require('child_process');const t=c.execSync('git rev-parse --show-toplevel').toString().trim();process.exit(c.spawnSync(process.execPath,[t+'/scripts/brain.mjs',...process.argv.slice(1)],{stdio:'inherit'}).status??1)\" beat --hook --as codex",
-            "timeout": 20
           }
         ]
       }

@@ -77,7 +77,7 @@ describe("brain", { concurrency: 12 }, () => {
     await refuse(/share P0-03/, a, "claude", "sync");
   });
 
-  test("claim needs a ticket branch and finished dependencies; only its branch and teammate resume or beat it", async (t) => {
+  test("claim needs a ticket branch and finished dependencies; only its branch and teammate resume it", async (t) => {
     const { a, b } = await world(t);
     await refuse(/ticket branch/, a, "claude", "claim", "P0-01");
     on(a, "claude/p0-02-x");
@@ -89,17 +89,8 @@ describe("brain", { concurrency: 12 }, () => {
     assert.equal(await pass(a, "claude", "next"), "No claimable ticket.\n");
     on(b, "claude/p0-01-x");
     await refuse(/taken by claude \(a\) on claude\/p0-01-x/, b, "claude", "claim", "P0-01");
-    await refuse(/not claimed by/, b, "claude", "beat", "other teammate");
-    await refuse(/not claimed by/, a, "codex", "beat", "other harness");
-    await pass(a, "claude", "beat", "coding");
     on(a, "claude/p0-01-other");
     await refuse(/taken by/, a, "claude", "claim", "P0-01");
-    await refuse(/not claimed by/, a, "claude", "beat", "other worktree");
-    assert.equal(JSON.parse(brainFile(a, "beats.json"))["P0-01"].text, "coding");
-    on(a, "claude/p0-01-x");
-    await pass(a, "claude", "set", "P0-01", "done");
-    await refuse(/not claimed by/, a, "claude", "beat", "late");
-    assert.equal(brainFile(a, "beats.json"), "{}");
   });
 
   test("concurrent writers both land; the log is bounded and other files on the branch survive", async (t) => {
@@ -125,13 +116,6 @@ describe("brain", { concurrency: 12 }, () => {
     const out = await pass(b, "codex", "watch", "--force");
     assert.match(out, /note 9\n[^]*for you @codex\n\(1 older not shown/);
     assert.doesNotMatch(out, /note 1\n|my own line/);
-  });
-
-  test("watch reports shared-doc and project-layer changes on main, not other files", async (t) => {
-    const { a, b } = await world(t);
-    await pass(b, "codex", "watch", "--force");
-    commit(a, "main", { "project/check.sh": "true\n", "fx/app.txt": "x\n" });
-    assert.match(await pass(b, "codex", "watch", "--force"), /main changed: project\/check\.sh\n/);
   });
 
   test("wait returns for a line tagged to this agent or ticket, or from the awaited author, and marks lines read", async (t) => {
@@ -177,19 +161,16 @@ describe("brain", { concurrency: 12 }, () => {
     assert.equal(await hook("one"), "");
   });
 
-  test("show lists active and next tickets, questions, stale claims; --all lists every row", async (t) => {
+  test("show lists active and next tickets, questions; --all lists every row", async (t) => {
     const ids = ["P1-01", "P2-01", "P2-02", "P3-01", "P3-02", "P3-03", "P3-04"];
     const { a } = await world(t, Object.assign({}, ...ids.map((id) => spec(id))));
     await pass(a, "claude", "set", "P1-01", "done");
     await pass(a, "claude", "set", "P2-02", "blocked", "--q", "which scale?", "--pr", "7");
     on(a, "claude/p2-01-x");
     await pass(a, "claude", "claim", "P2-01");
-    git(a, "fetch", "--quiet", "origin", "brain");
-    git(a, "checkout", "--quiet", "-b", "aged", "FETCH_HEAD");
-    commit(a, "brain", { "beats.json": JSON.stringify({ "P2-01": { text: "coding", at: new Date(Date.now() - 3600000) } }) });
     const out = await pass(a, "claude", "show");
     assert.match(out, /^P1 +done +all 1 tickets$/m);
-    assert.match(out, /^P2-01 +doing .*\(claude \(a\) · claude\/p2-01-x\)\n +STALE beat 60m ago: coding/m);
+    assert.match(out, /^P2-01 +doing .*\(claude \(a\) · claude\/p2-01-x\)$/m);
     assert.match(out, /^P2-02 +blocked .*PR #7\)\n +Q: which scale\?/m);
     assert.match(out, /P3-01.*\n.*P3-02.*\n.*P3-03/);
     assert.doesNotMatch(out, /P1-01|P3-04/);

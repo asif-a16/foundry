@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Shared brain for every agent in every worktree: ticket status, log and heartbeats on the `brain` branch,
+// Shared brain for every agent in every worktree: ticket status and log on the `brain` branch,
 // written with git plumbing (no checkout) and retried when another agent pushed first.
 // Commands: AGENTS.md, Brain. Also, for CI and other scripts: init, close-merged, whoami.
 import { execFileSync } from "node:child_process";
@@ -14,13 +14,12 @@ const git = (args, opts = {}) => sh("git", args, { cwd: root, ...opts });
 const tryGit = (args, opts) => { try { return git(args, opts); } catch { return ""; } };
 
 const BRAIN = "brain";
-const FILES = ["TASKS.md", "LOG.md", "beats.json"];
+const FILES = ["TASKS.md", "LOG.md"];
 const STATUSES = ["todo", "doing", "blocked", "review", "done"];
 const COLUMNS = ["ticket", "title", "needs", "owner", "status", "branch", "pr", "question"];
 const HEAD = "| Ticket | Title | Needs | Owner | Status | Branch | PR | Question |";
 const ID = /^P\d+[a-z]?-\d+$/i;
-const SHARED = /^(AGENTS\.md|docs\/(VISION|ARCHITECTURE|ROADMAP)\.md|docs\/(decisions|tickets)\/|project\/)/;
-const STALE_MIN = 15, SHOW_NEXT = 3, SHOW_LOG = 8, LOG_KEEP = 100, BEAT_MS = 5 * 60000, WATCH_MS = 60000, WAIT_MS = 15000;
+const SHOW_NEXT = 3, SHOW_LOG = 8, LOG_KEEP = 100, WATCH_MS = 60000, WAIT_MS = 15000;
 
 const fail = (msg) => { console.error(msg); process.exit(1); };
 const [cmd, ...rest] = process.argv.slice(2);
@@ -62,50 +61,35 @@ const row = (t, id) => t.rows.find((r) => r.ticket === id) || fail(`${id} not on
 const needsMet = (t, r) => r.needs.split(/[,\s]+/).filter(Boolean).every((n) => t.rows.find((x) => x.ticket === n)?.status === "done");
 const claimable = (t, r) => r.status === "todo" && !r.owner && needsMet(t, r);
 const board = () => parse(read(`origin/${BRAIN}`, "TASKS.md"));
-const parseBeats = (text) => { try { return JSON.parse(text); } catch { return {}; } };
 
 // --- Commit to the brain branch, retrying on races --------------------------------------------
-// quiet: one short attempt that reports failure instead of exiting, for hooks.
-function commitBrain(message, mutate, { quiet = false, create = false } = {}) {
-  const tries = quiet ? 1 : 4, timeout = quiet ? 8000 : 20000;
+function commitBrain(message, mutate, { create = false } = {}) {
+  const tries = 4;
   for (let attempt = 1; attempt <= tries; attempt++) {
-    fetchRef(BRAIN, timeout);
+    fetchRef(BRAIN);
     const parent = revOf(BRAIN);
     if (!parent && !create) fail("No brain branch on origin. Run: node scripts/brain.mjs init");
     const files = Object.fromEntries(FILES.map((f) => [f, parent ? read(parent, f) : ""]));
-    if (mutate(files) === false) return false;
+    mutate(files);
     const entries = parent ? git(["ls-tree", parent]).split("\n").filter((l) => !FILES.includes(l.split("\t")[1])) : [];
     for (const [name, text] of Object.entries(files))
       entries.push(`100644 blob ${git(["hash-object", "-w", "--stdin"], { input: text.replace(/\n*$/, "\n") })}\t${name}`);
     const tree = git(["mktree"], { input: entries.join("\n") + "\n" });
-    if (parent && tree === git(["rev-parse", `${parent}^{tree}`])) return true;
+    if (parent && tree === git(["rev-parse", `${parent}^{tree}`])) return;
     const commit = git(["commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", message]);
-    try { git(["push", "--quiet", "origin", `${commit}:refs/heads/${BRAIN}`], { timeout }); fetchRef(BRAIN, timeout); return true; }
+    try { git(["push", "--quiet", "origin", `${commit}:refs/heads/${BRAIN}`], { timeout: 20000 }); fetchRef(BRAIN); return; }
     catch (e) {
       const error = String(e.stderr || e.message);
-      if (!quiet && !/non-fast-forward|fetch first|rejected|cannot lock ref/.test(error)) fail(error.trim());
+      if (!/non-fast-forward|fetch first|rejected|cannot lock ref/.test(error)) fail(error.trim());
     }
   }
-  if (!quiet) fail(`Could not push to ${BRAIN} after ${tries} attempts.`);
-  return false;
+  fail(`Could not push to ${BRAIN} after ${tries} attempts.`);
 }
 const editBoard = (message, fn) => commitBrain(message, (f) => {
   const t = parse(f["TASKS.md"]);
   fn(t);
   f["TASKS.md"] = render(t);
-  // Every write rewrites the file, so it must not grow with the project.
-  const beats = parseBeats(f["beats.json"]);
-  for (const r of t.rows) if (r.status === "done") delete beats[r.ticket];
-  f["beats.json"] = JSON.stringify(beats, null, 1);
 });
-const pushBeat = (id, text, opts) => commitBrain(`beat ${id}`, (f) => {
-  // Only the claim's own worktree refreshes its heartbeat, so a stale claim stays visible.
-  const r = parse(f["TASKS.md"]).rows.find((x) => x.ticket === id);
-  if (r?.owner !== me() || r.branch !== branch() || r.status === "done") return false;
-  const beats = parseBeats(f["beats.json"]);
-  beats[id] = { text: text || beats[id]?.text || "", at: new Date().toISOString() };
-  f["beats.json"] = JSON.stringify(beats, null, 1);
-}, opts);
 
 // --- Local state for hooks (git common dir: shared by worktrees, never committed) -------------
 const stateFile = join(resolve(root, git(["rev-parse", "--git-common-dir"])), "brain-state.json");
@@ -139,7 +123,6 @@ const commands = {
     commitBrain("chore: init brain", (f) => {
       f["TASKS.md"] = `# Tasks\n\nEdit only with \`node scripts/brain.mjs\`. Specs: docs/tickets/<id>-*.md on main.\n\n${HEAD}\n|-|-|-|-|-|-|-|-|`;
       f["LOG.md"] = "# Log\n\nNewest first; older lines are in this file's git history.\n";
-      f["beats.json"] = "{}";
     }, { create: true });
     console.log("brain created. Next: node scripts/brain.mjs sync");
   },
@@ -176,7 +159,7 @@ const commands = {
     const online = fetchRef(BRAIN);
     if (!revOf(BRAIN)) return console.log("No brain branch yet. Run: node scripts/brain.mjs init && node scripts/brain.mjs sync");
     console.log(`brain${online ? "" : " (offline, last fetched)"} · you: ${agent()}@${branch() || "?"}`);
-    const t = board(), beats = parseBeats(read(`origin/${BRAIN}`, "beats.json"));
+    const t = board();
     // Finished and far-off tickets cost context at every session start and tell the agent nothing.
     const next = t.rows.filter((r) => claimable(t, r)).slice(0, SHOW_NEXT);
     const rows = flags.all ? t.rows : t.rows.filter((r) => ["doing", "blocked", "review"].includes(r.status) || next.includes(r));
@@ -184,11 +167,6 @@ const commands = {
       const by = [r.owner, r.branch, r.pr && `PR #${r.pr}`].filter(Boolean).join(" · ");
       console.log(`${r.ticket.padEnd(7)} ${r.status.padEnd(7)} ${r.title}${by ? ` (${by})` : ""}`);
       if (r.question) console.log(`        Q: ${r.question}`);
-      const b = r.status === "doing" && beats[r.ticket];
-      if (b) {
-        const mins = Math.round((Date.now() - new Date(b.at).getTime()) / 60000);
-        console.log(`        ${mins > STALE_MIN ? "STALE " : ""}beat ${mins}m ago${b.text ? `: ${b.text}` : ""}`);
-      }
     }
     if (!flags.all) {
       for (const [phase, rs] of Map.groupBy(t.rows, (r) => r.ticket.split("-")[0]))
@@ -216,7 +194,6 @@ const commands = {
       if (!needsMet(t, r)) fail(`${id} needs ${r.needs}, not done yet.`);
       Object.assign(r, { owner: me(), status: "doing", branch: b });
     });
-    pushBeat(id, "claimed");
     console.log(`Claimed ${id} as ${me()}`);
   },
 
@@ -246,20 +223,6 @@ const commands = {
     console.log("Logged.");
   },
 
-  beat() {
-    const id = ticketOfBranch();
-    if (!flags.hook) {
-      if (!id) fail("Run beat on a ticket branch.");
-      if (!pushBeat(id, pos.join(" ").slice(0, 140))) fail(`${id} is not claimed by ${me()} on this branch.`);
-      return console.log(`Beat ${id}`);
-    }
-    // After every tool call: throttled, silent, never fails. Inline, not detached: Claude Code on
-    // Windows kills a hook's child processes when the hook exits.
-    if (!id || Date.now() - (readState()[`beat ${id}`] || 0) < BEAT_MS) return;
-    saveState(`beat ${id}`, Date.now());
-    try { pushBeat(id, "", { quiet: true }); } catch {}
-  },
-
   watch() {
     // From hooks on every prompt and after every tool call: quiet, fast, never fails.
     try {
@@ -268,15 +231,13 @@ const commands = {
       const s = readState()[sid] || {};
       if (!flags.force && Date.now() - (s.last || 0) < WATCH_MS) return;
       saveState(sid, { ...s, last: Date.now() });
-      if (!fetchRef(BRAIN, 8000) || !fetchRef("main", 8000)) return;
-      const brain = revOf(BRAIN), main = revOf("main"), out = [];
+      if (!fetchRef(BRAIN, 8000)) return;
+      const brain = revOf(BRAIN), out = [];
       const fresh = s.brain && s.brain !== brain ? freshLines(s.brain, brain) : [];
       if (fresh.length) out.push(digest(fresh));
-      const files = s.main && s.main !== main ? tryGit(["diff", "--name-only", s.main, main]).split("\n").filter((f) => SHARED.test(f)) : [];
-      if (files.length) out.push(`[brain] main changed: ${files.join(", ")}\nRead them from origin/main. Rules, vision or architecture changed → update your branch (rebase if no PR yet, else merge origin/main).`);
       // Antigravity gives its session id to hooks only, so the agent has to carry it to `wait`.
       if (agent() === "antigravity" && sid !== "default" && (out.length || !s.brain)) out.push(`[brain] your session: run wait with --session ${sid}`);
-      saveState(sid, { last: Date.now(), brain, main });
+      saveState(sid, { last: Date.now(), brain });
       if (!out.length) return;
       const event = flags.post ? "PostToolUse" : flags.hook && agent() === "codex" ? "UserPromptSubmit" : null;
       console.log(event ? JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: out.join("\n") } }) : out.join("\n"));
