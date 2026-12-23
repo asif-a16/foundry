@@ -20,7 +20,6 @@
     "scripts/brain.mjs",
     "scripts/check.sh",
     "scripts/guard.sh",
-    "scripts/hook.mjs",
     "scripts/merge.sh",
     "scripts/setup.sh",
     "scripts/worktree.mjs",
