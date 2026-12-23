@@ -96,6 +96,10 @@ describe("brain", { concurrency: 6 }, () => {
     await refuse(/taken by/, a, "claude", "claim", "P0-01");
     await refuse(/not claimed by/, a, "claude", "beat", "other worktree");
     assert.equal(JSON.parse(brainFile(a, "beats.json"))["P0-01"].text, "coding");
+    on(a, "claude/p0-01-x");
+    await pass(a, "claude", "set", "P0-01", "done");
+    await refuse(/not claimed by/, a, "claude", "beat", "late");
+    assert.equal(brainFile(a, "beats.json"), "{}");
   });
 
   test("concurrent writers both land; the log is bounded and other files on the branch survive", async (t) => {

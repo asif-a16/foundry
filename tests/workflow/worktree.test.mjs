@@ -102,7 +102,7 @@ test("a folder in use is kept whole, and pruned once free", { skip: process.plat
   const p = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000); console.log('up')"], { cwd: dir, stdio: ["ignore", "pipe", "ignore"] });
   t.after(() => p.kill());
   await new Promise((up) => p.stdout.once("data", up));
-  assert.deepEqual(prune(root), ["kept busy-feature: a process is using it"]);
+  assert.match(prune(root).join("\n"), /^kept busy-feature: .*failed to move/);
   assert.equal(git(dir, "status", "--porcelain"), "");
   const exited = new Promise((done) => p.on("exit", done));
   p.kill();

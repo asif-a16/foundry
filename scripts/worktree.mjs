@@ -4,7 +4,7 @@
 //   node scripts/worktree.mjs new <feature name> [--ticket <id>] [--offline]
 //   node scripts/worktree.mjs list | prune | rm <feature>
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, realpathSync, renameSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -66,25 +66,22 @@ function mergedTip(root, w) {
 // Ignored files (.env, data/) must survive; build output needn't.
 const DISPOSABLE = ["!! target/", "!! node_modules/"];
 
+const dirty = (dir) => out(dir, ["status", "--porcelain", "--ignored"]).split("\n").some((l) => l && !DISPOSABLE.includes(l));
+
 // Why the worktree has to stay, or "" once it is gone.
 function removeWorktree(root, w) {
   // No branch keeps a detached HEAD's commits alive.
   if (!w.branch) return "it has a detached HEAD; put it on a branch first";
-  if (existsSync(w.path)) {
-    if (out(w.path, ["status", "--porcelain", "--ignored"]).split("\n").some((l) => l && !DISPOSABLE.includes(l)))
-      return "it has uncommitted or ignored files (e.g. .env, data/)";
-  }
-  // Windows can't delete a folder in use, and git would delete half of it before failing; a rename fails whole.
-  const doomed = `${w.path}.removing`, moved = existsSync(w.path);
-  if (moved) try { renameSync(w.path, doomed); } catch { return "a process is using it"; }
-  const error = git(root, ["worktree", "remove", w.path], true).stderr.trim();
-  // Another agent's prune may have unregistered it first; only a refusal (a locked worktree) keeps it.
-  if (error && listWorktrees(root).some((x) => same(x.path, w.path))) {
-    if (moved) renameSync(doomed, w.path);
-    return error;
-  }
-  if (moved) rmSync(doomed, { recursive: true, force: true, maxRetries: 5 });
-  return "";
+  const files = "it has uncommitted or ignored files (e.g. .env, data/)";
+  if (!existsSync(w.path)) return git(root, ["worktree", "remove", w.path], true).stderr.trim();
+  if (dirty(w.path)) return files;
+  // Windows can't delete a folder in use, and git would delete half of it before failing; a move fails whole.
+  const doomed = `${w.path}.removing`;
+  const moved = git(root, ["worktree", "move", w.path, doomed], true);
+  if (moved.status !== 0) return moved.stderr.trim();
+  // Nobody can reach the old path now, so this check is final.
+  if (dirty(doomed)) { git(root, ["worktree", "move", doomed, w.path]); return files; }
+  return git(root, ["worktree", "remove", doomed], true).stderr.trim();
 }
 
 const fetch = (root) => ok(root, ["fetch", "--quiet", "--prune", "origin"]);

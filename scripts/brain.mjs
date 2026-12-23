@@ -93,11 +93,15 @@ const editBoard = (message, fn) => commitBrain(message, (f) => {
   const t = parse(f["TASKS.md"]);
   fn(t);
   f["TASKS.md"] = render(t);
+  // Every write rewrites the file, so it must not grow with the project.
+  const beats = parseBeats(f["beats.json"]);
+  for (const r of t.rows) if (r.status === "done") delete beats[r.ticket];
+  f["beats.json"] = JSON.stringify(beats, null, 1);
 });
 const pushBeat = (id, text, opts) => commitBrain(`beat ${id}`, (f) => {
   // Only the claim's own worktree refreshes its heartbeat, so a stale claim stays visible.
   const r = parse(f["TASKS.md"]).rows.find((x) => x.ticket === id);
-  if (r?.owner !== me() || r.branch !== branch()) return false;
+  if (r?.owner !== me() || r.branch !== branch() || r.status === "done") return false;
   const beats = parseBeats(f["beats.json"]);
   beats[id] = { text: text || beats[id]?.text || "", at: new Date().toISOString() };
   f["beats.json"] = JSON.stringify(beats, null, 1);
