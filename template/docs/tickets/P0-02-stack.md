@@ -21,7 +21,7 @@ Green from the first commit: the gates only protect what they check. Every produ
 - [ ] The empty project builds, with no product code.
 - [ ] `project/check.sh` builds it and runs its formatter, linter and tests.
 - [ ] `project/ci/` installs what CI needs before `check.sh`; `project/setup.sh` fails, naming the tool, when a local tool is missing.
-- [ ] `project/review.sh` names the project's foundation paths; `project/guard.toml` adds any new gate files.
+- [ ] `project/review.sh` names the paths whose new behaviour needs tests; `project/guard.toml` adds any new gate files.
 - [ ] Every change is in the project layer; no core file is edited.
 - [ ] The PR touches guard files, so the owner merges it by hand (AGENTS.md Pull requests).
 - [ ] `bash scripts/check.sh` passes, locally and in CI.
