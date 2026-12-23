@@ -25,3 +25,7 @@ From a name and a description to a private repo on the default template.
 ## P4: Team projects
 Foundry fits teams of several people, and review converges instead of repeating settled points.
 - P4-01 Cross-review that knows the project and settles disagreements
+
+## P5: Lite
+A small change costs little process: half the code, rules and waiting, with the same safety gates.
+- P5-01 Strip foundry to a lite core
