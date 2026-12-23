@@ -12,7 +12,7 @@ if [ $status = 3 ] && [[ "$out" != *"check passed"* ]]; then echo "ok   project 
 else echo "FAIL project check failure fails the gate: status $status"; exit 1; fi
 # Each kind of workflow test fails the gate, though they run at once and the project check passes.
 echo "exit 0" > project/check.sh
-gate() { bash scripts/check.sh > out 2>&1; }
+gate() { NODE_TEST_CONTEXT=child-v8 bash scripts/check.sh > out 2>&1; }
 gate && grep -q "check passed" out && echo "ok   gate passes" || { echo "FAIL gate passes"; cat out; exit 1; }
 for t in "a.test.sh:exit 1" "a.test.mjs:throw 1"; do
   f="tests/workflow/${t%%:*}"; echo "${t#*:}" > "$f"

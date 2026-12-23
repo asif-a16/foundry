@@ -9,7 +9,8 @@ logs="$(mktemp -d)"; trap 'rm -rf "$logs"' EXIT
 pids=()
 for t in tests/workflow/*.test.sh; do bash "$t" > "$logs/$(basename "$t")" 2>&1 & pids+=($!); done
 failed=0
-node --test tests/workflow/*.test.mjs || failed=1
+# Inside another node --test (new.test.mjs) this variable makes node skip every file and exit 0.
+env -u NODE_TEST_CONTEXT node --test tests/workflow/*.test.mjs || failed=1
 for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
 cat "$logs"/*
 [ "$failed" = 0 ] || { echo "check failed" >&2; exit 1; }
