@@ -27,7 +27,7 @@ Decisions only; detail lives in tickets and code.
 
 ## Gates
 - `check.sh` is the merge gate, locally and in CI.
-- Cross-review by another harness (Harnesses), blocking only on P0/P1 this PR introduced; re-reviews block only on the delta. The reviewer gets the ticket spec named in the PR body and the author's comments; findings it marks `[owner]` go to the owner.
+- Cross-review by another harness (Harnesses), blocking only on P0/P1 this PR introduced; re-reviews block only on the delta. The reviewer gets the ticket spec named in the PR body and the earlier reviews with the author's replies; findings it marks `[owner]` go to the owner.
 - `merge.sh` merges only with a PASS review of the head commit, green CI and no conflicts, and never a PR touching a guard file or one the reviewer marks `UI change: yes` (the owner checks UI by hand).
 - `check-base` runs the gate with the base revision's guard files, so a PR cannot weaken its own check.
 

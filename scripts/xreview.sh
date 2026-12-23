@@ -160,12 +160,12 @@ PREVIOUS=""
 if [ -n "$PREV_REVIEW" ]; then
   # All rounds, not only since the previous review: another machine may have reviewed in between, and a
   # later change can undo the reason an earlier answer gave.
-  ANSWERS="$(gh pr view "$PR" --json author,comments --jq '.author.login as $author
-    | [.comments[] | select(.author.login == $author and (.body | startswith("Cross-review:") | not)) | .body] | join("\n\n")')"
+  DISCUSSION="$(gh pr view "$PR" --json author,comments --jq '.author.login as $author
+    | [.comments[] | select(.author.login == $author or (.body | startswith("Cross-review:"))) | .body] | join("\n\n")')"
   PREVIOUS="Between the <previous_review> tags is the previous review of this PR.
 $(fence previous_review "$PREV_REVIEW")
-Between the <author_comments> tags are the PR author's comments from every round, oldest first; finding numbers in them refer to the review they followed.
-$(fence author_comments "$ANSWERS")
+Between the <discussion> tags are all reviews (starting 'Cross-review:') and the PR author's replies, oldest first. Finding numbers in a reply refer to the review before it.
+$(fence discussion "$DISCUSSION")
 Previous findings are that review's numbered findings and those it lists as answered. Each is now one of:
 - fixed: its failure or cost is gone.
 - answered: the author gave a reason you cannot refute, now or in an earlier round. Do not report it again unless a later change makes the answer wrong.
