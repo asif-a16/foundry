@@ -16,7 +16,6 @@ Removed from core, and not to be added back without new evidence that a project 
 - Log lines stay in the brain branch's git history, so archives only duplicated them. `merge.sh` already reports conflicts.
 - Process hunting was the largest part of `worktree.mjs`, for a case where keeping the folder is enough: a rename fails whole on Windows while a folder is in use, before anything is deleted.
 - `merge.sh` already trusts the review comment for the verdict, so a second record of the reviewed commit protected nothing.
-
 - Heartbeats cost a process on every tool call to show what a branch's last commit shows roughly.
 
 ## Consequences

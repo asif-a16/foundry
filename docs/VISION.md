@@ -7,7 +7,7 @@ Foundry sets up the infrastructure and stops. The new repo's agents plan and bui
 
 ## What a new repo has on day one
 - Rules for agents (`AGENTS.md`): workflow, code and git standards, and a place for the project's own invariants.
-- The brain: a shared board, notes and heartbeats so agents in many worktrees don't collide.
+- The brain: a shared board and notes so agents in many worktrees don't collide.
 - Worktree management, cross-review by a second model, and a merge gate that only an owner can loosen.
 - A `check.sh` and CI that pass on the first commit.
 - Starter tickets: plan the project with the owner, then set up its stack, checks and CI.
