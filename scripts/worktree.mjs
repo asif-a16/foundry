@@ -81,9 +81,10 @@ function removeWorktree(root, w) {
   mkdirSync(path.dirname(doomed), { recursive: true });
   const moved = git(root, ["worktree", "move", w.path, doomed], true);
   if (moved.status !== 0) return moved.stderr.trim();
-  // Nobody can reach the old path now, so this check is final.
-  if (dirty(doomed)) { git(root, ["worktree", "move", doomed, w.path]); return files; }
-  return git(root, ["worktree", "remove", doomed], true).stderr.trim();
+  // Checked again now that nobody can reach the old path.
+  const refused = dirty(doomed) ? files : git(root, ["worktree", "remove", doomed], true).stderr.trim();
+  if (refused) git(root, ["worktree", "move", doomed, w.path]);
+  return refused;
 }
 
 const fetch = (root) => ok(root, ["fetch", "--quiet", "--prune", "origin"]);
