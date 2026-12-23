@@ -27,7 +27,7 @@ Output only this, no preamble, summary, praise or hedging:
   '   Fix: <the exact change; numbered steps if more than one>.'
   A finding marked [disputed] or [owner] (rules below) has the mark right after its severity, '1. [P1] [owner] <path>...', and a fourth line:
   '   Author: <the author's answer, or the acceptance criterion it contradicts, one sentence>.'
-- on a re-review, then 'Previous findings:' and one line for each: '- fixed|answered|open: <the finding, in a few words>', plus the author's reason if answered;
+- on a re-review, then 'Previous findings:' and one line for each: '- fixed|answered|open: <the finding, in a few words>';
 - last line, always: 'UI change: yes' if the PR as a whole changes anything a user sees or interacts with (screens, layout, styling, UI text, UI components), else 'UI change: no'. merge.sh leaves UI changes to the owner."
 
 CODE_CHECKLIST="Code P0/P1 also includes: missing tests for new behaviour in a foundation path (the RISKY paths below; a fix's test that passes on the pre-fix code counts as missing); interface changes missing from docs/ARCHITECTURE.md.
@@ -158,18 +158,13 @@ fi
 
 PREVIOUS=""
 if [ -n "$PREV_REVIEW" ]; then
-  # Comments since the review shown to the reviewer: another machine may have posted a later one. With no
-  # stored review PREV_SHA is empty and matches every review, so the latest counts.
+  # All rounds, not only since the previous review: another machine may have reviewed in between, and a
+  # later change can undo the reason an earlier answer gave.
   ANSWERS="$(gh pr view "$PR" --json author,comments --jq '.author.login as $author
-    | reduce .comments[] as $c ([];
-        if $c.body | startswith("Cross-review:") | not then
-          if $c.author.login == $author then . + [$c.body] else . end
-        elif $c.body | contains("Reviewed commit: '"$PREV_SHA"'") then []
-        else . end)
-    | join("\n\n")')"
+    | [.comments[] | select(.author.login == $author and (.body | startswith("Cross-review:") | not)) | .body] | join("\n\n")')"
   PREVIOUS="Between the <previous_review> tags is the previous review of this PR.
 $(fence previous_review "$PREV_REVIEW")
-Between the <author_comments> tags is what the PR's author commented since that review.
+Between the <author_comments> tags are the PR author's comments from every round, oldest first; finding numbers in them refer to the review they followed.
 $(fence author_comments "$ANSWERS")
 Previous findings are that review's numbered findings and those it lists as answered. Each is now one of:
 - fixed: its failure or cost is gone.
