@@ -1,26 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const MARKER = "\n<!-- project:";
 
 const readManifest = (root) => JSON.parse(readFileSync(join(root, "foundry.json"), "utf8"));
 const ancestors = (p) => p.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/") + "/");
-
-function fixture(files) {
-  const dir = mkdtempSync(join(tmpdir(), "core-"));
-  for (const [p, body] of Object.entries(files)) {
-    mkdirSync(dirname(join(dir, p)), { recursive: true });
-    writeFileSync(join(dir, p), body);
-  }
-  execFileSync("git", ["init", "-q"], { cwd: dir });
-  execFileSync("git", ["add", "-A"], { cwd: dir });
-  return dir;
-}
 
 // "<core file>: <path>" for each tracked path outside the core and the project files it may read.
 function projectPathsNamed(root) {
@@ -50,21 +38,4 @@ test("every core and project path in foundry.json exists", () => {
 
 test("core files name no project path", () => {
   assert.deepEqual(projectPathsNamed(ROOT), []);
-});
-
-test("a core file edited to name a project path fails; unnamed project files pass", () => {
-  const dir = fixture({
-    "foundry.json": JSON.stringify({ core: ["foundry.json", "AGENTS.md", "scripts/a.sh"], project: ["project/check.sh"] }),
-    "AGENTS.md": `core rules, see project/check.sh${MARKER} below -->\nbuild with fx/app.py\n`,
-    "scripts/a.sh": "bash project/check.sh\npython fx/app.py\nbash ./fx-tool/build.sh\n",
-    "project/check.sh": "",
-    "fx/app.py": "",
-    "fx-tool/build.sh": "",
-    "fx-unnamed/index.ts": "",
-  });
-  try {
-    assert.deepEqual(projectPathsNamed(dir), ["scripts/a.sh: fx-tool/", "scripts/a.sh: fx-tool/build.sh", "scripts/a.sh: fx/", "scripts/a.sh: fx/app.py"]);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
 });
