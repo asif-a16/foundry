@@ -20,7 +20,7 @@ case "$*" in
     case "$*" in *baseRefName*) echo "$sha main" ;; *) echo "$sha" ;; esac ;;
   "pr view"*"--json body"*) printf '%b\n' "${FAKE_BODY:-Ticket: none}" ;;
   "pr view"*isCrossRepository*) echo "${FAKE_FORK:-false}" ;;
-  "pr view"*"--json author,comments"*) printf '%b\n' "${FAKE_DISCUSSION:-}" ;;
+  "pr view"*"--json author,comments"*'.author.login == $author or (.body | startswith("Cross-review:"))'*) printf '%b\n' "${FAKE_DISCUSSION:-}" ;;
   "api repos/team/app/contents/docs/tickets --jq"*) printf 'docs/tickets/P0-03-a.md\ndocs/tickets/P0-04-b.md\n' ;;
   "api "*"repos/team/app/contents/docs/tickets/P0-04-b.md") echo "upstream criteria" ;;
   "pr view"*comments*)    printf '%b\n' "$FAKE_REVIEW" ;;
