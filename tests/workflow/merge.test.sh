@@ -36,7 +36,6 @@ branch feature   'echo y >> file.txt'
 branch own-merge 'sed -i "/touched\[@\]} -eq 0/d" scripts/merge.sh'
 branch guard-list 'sed -i "/\"scripts\/check.sh\",/d" guard.toml; echo y >> scripts/check.sh'
 branch project-gate 'echo y >> fx/gate.sh'
-branch comment   'printf "\n[other]\nx = 1\n" >> guard.toml'
 branch rename    'mkdir -p .github && echo w > .github/w.yml && g add .github && g commit -qm w && g push -q origin HEAD:main && g mv .github/w.yml w.yml'
 
 fails=0
@@ -58,12 +57,11 @@ expect "UI change"      feature "marks it a UI change" FAKE_REVIEW="$(pass featu
 expect "both verdicts"  feature "marks it a UI change" FAKE_REVIEW="$(pass feature 'yes\nUI change: no')" FAKE_CI=pass
 expect "no UI verdict"  feature "no UI verdict" FAKE_REVIEW="Cross-review: PASS\nReviewed commit: $(git rev-parse origin/feature)" FAKE_CI=pass
 expect "own merge.sh without the guard check" own-merge "touches guard files (scripts/merge.sh)" FAKE_REVIEW="$(pass own-merge)" FAKE_CI=pass
-expect "path removed from own guard list"     guard-list "touches guard files (guard.toml#guard scripts/check.sh)" FAKE_REVIEW="$(pass guard-list)" FAKE_CI=pass
+expect "path removed from own guard list"     guard-list "touches guard files (guard.toml scripts/check.sh)" FAKE_REVIEW="$(pass guard-list)" FAKE_CI=pass
 expect "project guard file"                  project-gate "touches guard files (fx/gate.sh)" FAKE_REVIEW="$(pass project-gate)" FAKE_CI=pass
-expect "guard.toml outside the guard section" comment "MERGE CALLED" FAKE_REVIEW="$(pass comment)" FAKE_CI=pass
 expect "file moved out of a guarded dir" rename "touches guard files (.github/)" FAKE_REVIEW="$(pass rename)" FAKE_CI=pass
 g checkout -q feature
-[ "$(bash scripts/guard.sh files origin/main | head -1)" = guard.toml#guard ] && echo "ok   guard list" || { echo "FAIL guard list"; fails=1; }
+[ "$(bash scripts/guard.sh files origin/main | head -1)" = guard.toml ] && echo "ok   guard list" || { echo "FAIL guard list"; fails=1; }
 
 # check-base runs on the PR tree with main's guard files and directories.
 g checkout -q -B evil origin/main
