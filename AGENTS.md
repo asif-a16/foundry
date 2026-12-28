@@ -51,7 +51,7 @@ node scripts/brain.mjs sync                  # board rows follow the specs on ma
 Claude Code and Antigravity: `/work`. Codex: follow these steps.
 1. `show`. Continue the ticket you own that is `doing`, or `blocked` on something now done (`set` it `doing`, fetch and merge `origin/main`); else take `next`: `node scripts/worktree.mjs new "<feature name>" --ticket <id>`, `cd` into the worktree it prints, `claim <id>`. Nothing claimable → say so and stop.
 2. Read VISION, ARCHITECTURE, the ticket and the ADRs it links.
-3. Implement every acceptance criterion, and nothing outside the ticket. If the plan looks wrong, `log` it and propose a ticket change.
+3. A ticket that fixes a problem: measure what causes it before building the fix the ticket suggests. Implement every acceptance criterion, and nothing outside the ticket. If the plan looks wrong, `log` it and propose a ticket change.
 4. Update ARCHITECTURE.md if interfaces changed; write an ADR for non-obvious choices.
 5. Review your diff against `origin/main` once, for bugs and for `CODE_CHECKLIST` in `scripts/xreview.sh`; fix what you find. Claude Code: `/code-review`.
 6. Open the PR and see it merged (below). `log` the outcome in one line.
