@@ -4,7 +4,7 @@ These rules bind Claude Code (via CLAUDE.md), Codex and Antigravity equally; any
 
 ## Writing
 - Replies: short, direct, answer first. Name a PR by its full URL.
-- Code, comments, docs, commits, PR bodies: minimal and high-signal. State each rule once and refer to it.
+- Code, comments, docs, commits, PR bodies: minimal and high-signal. State each rule once and refer to it. State the cause, never its history: no dates, incidents, or where and how it was found.
 - Plans (VISION, ARCHITECTURE, ROADMAP, ADRs, tickets) hold decisions and invariants; the implementer and tests settle detail.
 
 ## Code

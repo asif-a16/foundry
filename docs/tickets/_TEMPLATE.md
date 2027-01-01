@@ -8,7 +8,7 @@ Status lives on the `brain` branch (`node scripts/brain.mjs show`), not here.
 <What exists when this is done, in 1–3 sentences.>
 
 ## Why (link to vision)
-<Which pillar or end-state item this serves, and what later tickets build on it.>
+<Which pillar or end-state item this serves, and what later tickets build on it. For a fix: its causes, one line each.>
 
 ## Context
 <Docs and ADRs to read first.>
